@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
@@ -15,11 +15,13 @@ import {
   Compass,
   CreditCard,
   LayoutDashboard,
+  LogOut,
   Menu,
   Minus,
   PackageCheck,
   Plus,
   Search,
+  ShieldCheck,
   ShoppingBag,
   Star,
   Tag,
@@ -32,6 +34,10 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import bookstoreHero from "@/assets/bookstore-hero.jpg";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
+import { syncAccount } from "@/lib/account.functions";
+import { useServerFn } from "@tanstack/react-start";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -61,6 +67,7 @@ type Book = {
 
 type CartLine = { bookId: number; quantity: number };
 type Module = "home" | "books" | "customers" | "orders" | "inventory";
+type AccountProfile = { id: string; name: string; email: string; phone: string | null };
 
 const initialBooks: Book[] = [
   { id: 1, title: "The Quiet Archive", author: "Mira Sen", category: "Literary", price: 18.5, stock: 12, rating: 4.8, cover: "cover-red", description: "A tender novel about memory, family, and the stories we keep in ordinary places." },
@@ -82,6 +89,7 @@ const navItems: { id: Module; label: string; icon: LucideIcon }[] = [
 const money = (value: number) => `$${value.toFixed(2)}`;
 
 function Bookroom() {
+  const syncAccountFn = useServerFn(syncAccount);
   const [activeModule, setActiveModule] = useState<Module>("home");
   const [books, setBooks] = useState(initialBooks);
   const [cart, setCart] = useState<CartLine[]>([{ bookId: 1, quantity: 1 }, { bookId: 4, quantity: 2 }]);
@@ -92,6 +100,25 @@ function Bookroom() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
+  const [account, setAccount] = useState<AccountProfile | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    void supabase.auth.getUser().then(async ({ data }) => {
+      if (!data.user || !mounted) return;
+      try {
+        const result = await syncAccountFn();
+        if (mounted) {
+          setAccount(result.profile);
+          setIsAdmin(result.isAdmin);
+        }
+      } catch (error) {
+        console.error("Unable to load the account", error);
+      }
+    });
+    return () => { mounted = false; };
+  }, [syncAccountFn]);
 
   const cartDetails = useMemo(() => cart.map((line) => ({ ...line, book: books.find((book) => book.id === line.bookId) })).filter((line): line is CartLine & { book: Book } => Boolean(line.book)), [cart, books]);
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
@@ -122,7 +149,7 @@ function Bookroom() {
           </div>
           <div className="hidden items-center gap-6 md:flex">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">College project · bookstore desk</span>
-            <Button variant="outline" size="sm" onClick={() => setAccountOpen(true)}><CircleUserRound /> Customer login</Button>
+            <Button variant="outline" size="sm" onClick={() => setAccountOpen(true)}><CircleUserRound /> {account ? account.name : "Customer login"}</Button>
             <Button variant="default" size="sm" onClick={() => setCartOpen(true)}><ShoppingBag /> Cart <span className="rounded-full bg-primary-foreground/20 px-1.5 py-0.5 text-[11px]">{cartCount}</span></Button>
           </div>
           <div className="flex items-center gap-2 md:hidden">
@@ -136,9 +163,9 @@ function Bookroom() {
         <aside className={`${mobileNavOpen ? "block" : "hidden"} fixed inset-x-0 top-16 z-30 border-b border-line bg-paper p-4 md:sticky md:top-16 md:block md:h-[calc(100vh-4rem)] md:w-64 md:shrink-0 md:border-b-0 md:border-r md:p-6`}>
           <div className="mb-8 hidden md:block"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Your reading desk</p><p className="mt-2 text-sm leading-5 text-muted-foreground">A simple place to discover your next good book.</p></div>
           <nav className="space-y-1" aria-label="Main navigation">
-            {navItems.map(({ id, label, icon: Icon }) => <Button key={id} variant={activeModule === id ? "secondary" : "ghost"} className="w-full justify-start" onClick={() => selectModule(id)}><Icon /> {label}{id === "orders" && <Badge className="ml-auto bg-sun text-ink">2</Badge>}</Button>)}
+            {navItems.filter(({ id }) => id !== "inventory" || isAdmin).map(({ id, label, icon: Icon }) => <Button key={id} variant={activeModule === id ? "secondary" : "ghost"} className="w-full justify-start" onClick={() => selectModule(id)}><Icon /> {label}{id === "orders" && <Badge className="ml-auto bg-sun text-ink">2</Badge>}</Button>)}
           </nav>
-          <div className="mt-8 border-t border-line pt-6"><p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Admin shortcuts</p><Button variant="outline" className="w-full justify-start" onClick={() => selectModule("inventory")}><ClipboardList /> Admin dashboard</Button></div>
+          <div className="mt-8 border-t border-line pt-6"><p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Admin shortcuts</p>{isAdmin ? <Button variant="outline" className="w-full justify-start" onClick={() => selectModule("inventory")}><ClipboardList /> Admin dashboard</Button> : <Button variant="outline" className="w-full justify-start" onClick={() => setAccountOpen(true)}><ShieldCheck /> Admin login</Button>}</div>
           <div className="mt-auto hidden rounded-md bg-moss p-4 text-cream md:block"><p className="font-serif text-lg">“Books are a uniquely portable magic.”</p><p className="mt-2 text-xs text-cream/70">— Stephen King</p></div>
         </aside>
 
@@ -147,13 +174,13 @@ function Bookroom() {
           {activeModule === "books" && <Catalog books={filteredBooks} query={query} setQuery={setQuery} onSelectBook={setSelectedBook} onAdd={addToCart} />}
           {activeModule === "customers" && <CustomerSpace onLogin={() => setAccountOpen(true)} onBrowse={() => selectModule("books")} />}
           {activeModule === "orders" && <Orders onTrack={() => setOrderPlaced(true)} />}
-          {activeModule === "inventory" && <Inventory books={books} setBooks={setBooks} />}
+          {activeModule === "inventory" && isAdmin && <Inventory books={books} setBooks={setBooks} />}
         </main>
       </div>
 
       {selectedBook && <BookDetails book={selectedBook} onClose={() => setSelectedBook(null)} onAdd={() => { addToCart(selectedBook.id); setSelectedBook(null); setCartOpen(true); }} />}
       {cartOpen && <CartDrawer details={cartDetails} total={cartTotal} onClose={() => setCartOpen(false)} onChange={changeQuantity} onCheckout={() => { setCartOpen(false); setCheckoutOpen(true); }} />}
-      {accountOpen && <AccountDialog onClose={() => setAccountOpen(false)} />}
+      {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} onAuthenticated={(profile, admin) => { setAccount(profile); setIsAdmin(admin); setAccountOpen(false); }} onSignedOut={() => { setAccount(null); setIsAdmin(false); setActiveModule("home"); setAccountOpen(false); }} />}
       {checkoutOpen && <CheckoutDialog total={cartTotal} onClose={() => setCheckoutOpen(false)} onComplete={() => { setCheckoutOpen(false); setOrderPlaced(true); setCart([]); }} />}
       {orderPlaced && <OrderConfirmation onClose={() => setOrderPlaced(false)} />}
     </div>

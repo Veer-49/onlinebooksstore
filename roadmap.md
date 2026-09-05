@@ -1,0 +1,4 @@
+- [ ] Add persistent catalog, review, and order tables with secure access rules
+- [ ] Connect customer checkout, orders, inventory, and reviews to saved data
+- [ ] Keep admin controls restricted to the approved admin account
+- [ ] Verify sign-up/login, checkout, order tracking, and admin actions in the live preview

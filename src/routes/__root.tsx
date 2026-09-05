@@ -7,9 +7,11 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { LoaderCircle } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import jupiterLogo from "../assets/darklogo.png";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -116,11 +118,29 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const loadingTimer = window.setTimeout(() => setIsLoading(false), 5000);
+
+    return () => window.clearTimeout(loadingTimer);
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      {isLoading && (
+        <div className="site-loader" role="status" aria-live="polite" aria-label="Loading Bookroom">
+          <p className="site-loader__powered-by">Powered by</p>
+          <img
+            className="site-loader__logo"
+            src={jupiterLogo}
+            alt="Powered by Jupiter Digital Technologies"
+          />
+          <LoaderCircle className="site-loader__spinner" size={22} aria-hidden="true" />
+        </div>
+      )}
     </QueryClientProvider>
   );
 }

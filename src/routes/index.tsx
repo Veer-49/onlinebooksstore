@@ -214,9 +214,8 @@ function Bookroom() {
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-8">
           <div className="flex items-center gap-3">
             <Button className="md:hidden" variant="ghost" size="icon" aria-label="Open navigation" onClick={() => setMobileNavOpen(!mobileNavOpen)}><Menu /></Button>
-            <button className="flex items-center gap-2 text-left" onClick={() => selectModule("home")} aria-label="Go to Booksy overview">
-              <img src={logo} alt="Booksy logo" className="h-9 w-9 rounded-full" />
-              <span className="font-serif text-xl font-semibold tracking-tight text-ink">Booksy<span className="text-terracotta">.</span></span>
+            <button className="flex items-center text-left" onClick={() => selectModule("home")} aria-label="Go to Booksy overview">
+              <img src={logo} alt="Booksy logo" className="h-12 w-12 rounded-full" />
             </button>
           </div>
           <div className="hidden items-center gap-6 md:flex">

@@ -229,7 +229,81 @@ function BookDetails({ book, onClose, onAdd }: { book: Book; onClose: () => void
 
 function CartDrawer({ details, total, onClose, onChange, onCheckout }: { details: (CartLine & { book: Book })[]; total: number; onClose: () => void; onChange: (id: number, amount: number) => void; onCheckout: () => void }) { return <div className="fixed inset-0 z-50 bg-ink/35"><div className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-paper p-6 shadow-2xl sm:p-8"><div className="flex items-start justify-between border-b border-line pb-5"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Your bag</p><h2 className="mt-1 text-3xl text-ink">Shopping cart</h2></div><Button variant="ghost" size="icon" onClick={onClose} aria-label="Close cart"><X /></Button></div><div className="flex-1 divide-y divide-line overflow-y-auto">{details.length ? details.map(({ book, quantity }) => <div key={book.id} className="flex gap-4 py-5"><div className={`${book.cover} grid h-20 w-16 shrink-0 place-items-center text-cream`}><BookOpen className="h-6 w-6" /></div><div className="min-w-0 flex-1"><p className="font-semibold text-ink">{book.title}</p><p className="mt-1 text-sm text-muted-foreground">{money(book.price)}</p><div className="mt-3 flex items-center gap-2"><Button variant="outline" size="icon" aria-label={`Decrease ${book.title}`} onClick={() => onChange(book.id, -1)}><Minus /></Button><span className="w-5 text-center text-sm">{quantity}</span><Button variant="outline" size="icon" aria-label={`Increase ${book.title}`} onClick={() => onChange(book.id, 1)}><Plus /></Button></div></div><p className="font-semibold text-ink">{money(book.price * quantity)}</p></div>) : <div className="py-20 text-center"><ShoppingBag className="mx-auto mb-4 text-muted-foreground" /><p className="font-serif text-2xl">Your cart is empty</p></div>}</div><div className="border-t border-line pt-5"><div className="mb-4 flex justify-between text-lg"><span className="text-muted-foreground">Total</span><span className="font-semibold text-ink">{money(total)}</span></div><Button className="w-full" disabled={!details.length} onClick={onCheckout}>Proceed to checkout <ArrowRight /></Button><p className="mt-3 text-center text-xs text-muted-foreground">Dummy payment · no real charge</p></div></div></div>; }
 
-function AccountDialog({ onClose }: { onClose: () => void }) { const [register, setRegister] = useState(false); return <ModalShell onClose={onClose}><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Customer account</p><h2 className="mt-2 text-4xl text-ink">{register ? "Join the reading list" : "Welcome back"}</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">{register ? "Create a simple account to save orders and leave book reviews." : "Sign in to see your profile, order history, and saved books."}</p></div><div className="space-y-4"><Input placeholder="Email address" type="email" /><Input placeholder="Password" type="password" />{register && <Input placeholder="Full name" />}<Button className="w-full" onClick={onClose}>{register ? "Create account" : "Sign in"} <ArrowRight /></Button></div><div className="mt-6 text-center text-sm text-muted-foreground">{register ? "Already have an account?" : "New to Bookroom?"} <Button variant="link" className="px-1" onClick={() => setRegister(!register)}>{register ? "Sign in" : "Register"}</Button></div></ModalShell>; }
+const ADMIN_EMAIL = "veermomaya49@gmail.com";
+
+function AccountDialog({ account, onClose, onAuthenticated, onSignedOut }: { account: AccountProfile | null; onClose: () => void; onAuthenticated: (profile: AccountProfile, isAdmin: boolean) => void; onSignedOut: () => void }) {
+  const syncAccountFn = useServerFn(syncAccount);
+  const [register, setRegister] = useState(false);
+  const [adminMode, setAdminMode] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
+
+  const finishSignIn = async () => {
+    const result = await syncAccountFn();
+    onAuthenticated(result.profile, result.isAdmin);
+  };
+
+  const submit = async () => {
+    setMessage(null);
+    if (adminMode && email.trim().toLowerCase() !== ADMIN_EMAIL) {
+      setMessage({ type: "error", text: "This email is not allowed to access the admin dashboard." });
+      return;
+    }
+    if (!email.trim() || !password) {
+      setMessage({ type: "error", text: "Please enter your email and password." });
+      return;
+    }
+    setBusy(true);
+    try {
+      if (register) {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { data: { name: name.trim(), phone: phone.trim() }, emailRedirectTo: window.location.origin },
+        });
+        if (error) throw error;
+        if (!data.session) {
+          setMessage({ type: "success", text: "Account created! Check your email to confirm, then sign in." });
+          setRegister(false);
+          return;
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
+      }
+      await finishSignIn();
+    } catch (error) {
+      setMessage({ type: "error", text: error instanceof Error ? error.message : "Something went wrong. Please try again." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const googleSignIn = async () => {
+    setMessage(null);
+    setBusy(true);
+    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    if ("error" in result && result.error) {
+      setMessage({ type: "error", text: result.error.message });
+      setBusy(false);
+    }
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    onSignedOut();
+  };
+
+  if (account) {
+    return <ModalShell onClose={onClose}><div className="py-4"><span className="grid h-14 w-14 place-items-center rounded-full bg-moss-soft text-moss"><CircleUserRound className="h-7 w-7" /></span><h2 className="mt-4 text-4xl text-ink">{account.name}</h2><p className="mt-1 text-sm text-muted-foreground">{account.email}</p>{account.phone && <p className="mt-1 text-sm text-muted-foreground">{account.phone}</p>}<div className="mt-6 flex gap-3"><Button variant="outline" onClick={signOut}><LogOut /> Sign out</Button><Button onClick={onClose}>Continue browsing <ArrowRight /></Button></div></div></ModalShell>;
+  }
+
+  return <ModalShell onClose={onClose}><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">{adminMode ? "Admin access" : "Customer account"}</p><h2 className="mt-2 text-4xl text-ink">{register ? "Join the reading list" : adminMode ? "Admin sign in" : "Welcome back"}</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">{register ? "Create an account to save orders and leave book reviews. Your name, email, and phone are stored securely." : "Sign in to see your profile, order history, and saved books."}</p></div><div className="space-y-4">{register && <><Input placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} /><Input placeholder="Phone number" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></>}<Input placeholder="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /><Input placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void submit(); }} />{message && <p className={`text-sm ${message.type === "error" ? "text-destructive" : "text-moss"}`}>{message.text}</p>}<Button className="w-full" disabled={busy} onClick={() => void submit()}>{busy ? "Please wait…" : register ? "Create account" : "Sign in"} <ArrowRight /></Button>{!adminMode && !register && <Button variant="outline" className="w-full" disabled={busy} onClick={() => void googleSignIn()}>Continue with Google</Button>}</div><div className="mt-6 space-y-2 text-center text-sm text-muted-foreground">{!adminMode && <div>{register ? "Already have an account?" : "New to Bookroom?"} <Button variant="link" className="px-1" onClick={() => { setRegister(!register); setMessage(null); }}>{register ? "Sign in" : "Register"}</Button></div>}<div><Button variant="link" className="px-1" onClick={() => { setAdminMode(!adminMode); setRegister(false); setMessage(null); }}><ShieldCheck className="h-3.5 w-3.5" /> {adminMode ? "Back to customer login" : "Admin login"}</Button></div></div></ModalShell>;
+}
 
 function CheckoutDialog({ total, onClose, onComplete }: { total: number; onClose: () => void; onComplete: () => void }) { const [payment, setPayment] = useState("Cash on Delivery"); return <ModalShell onClose={onClose}><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Checkout · demo mode</p><h2 className="mt-2 text-4xl text-ink">Ready to order?</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">Add a delivery address and choose a dummy payment method. Nothing will be charged.</p></div><div className="space-y-4"><Input placeholder="Full name" defaultValue="Alex Morgan" /><Input placeholder="Delivery address" defaultValue="42 Reading Lane, Booktown" /><div><label className="mb-2 block text-sm font-medium text-ink">Payment method</label><div className="grid gap-2 sm:grid-cols-3">{["Cash on Delivery", "UPI", "Card"].map((method) => <button key={method} onClick={() => setPayment(method)} className={`border p-3 text-left text-sm transition-colors ${payment === method ? "border-terracotta bg-moss-soft text-moss" : "border-line bg-cream text-muted-foreground hover:border-terracotta"}`}><CreditCard className="mb-2 h-4 w-4" />{method}</button>)}</div></div><div className="mt-5 flex items-center justify-between border-t border-line pt-5"><span className="text-muted-foreground">Order total</span><span className="font-serif text-3xl text-ink">{money(total)}</span></div><Button className="w-full" onClick={onComplete}><Check /> Place order with {payment}</Button></div></ModalShell>; }
 

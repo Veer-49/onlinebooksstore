@@ -7,6 +7,7 @@ import {
   BookOpen,
   BookMarked,
   Boxes,
+  Bell,
   Camera,
   Check,
   ChevronDown,
@@ -68,7 +69,7 @@ type Book = {
 
 type CartLine = { bookId: number; quantity: number };
 type Module = "home" | "books" | "customers" | "orders" | "inventory" | "reviews";
-type AccountProfile = { id: string; name: string; email: string; phone: string | null; address?: string | undefined };
+type AccountProfile = { id: string; name: string; email: string; phone: string | null; address?: string | undefined; language?: string; notifications?: boolean; cardNumber?: string; cardExpiry?: string; cardCvv?: string; upiId?: string; upiApp?: string; };
 type Author = { id: number; name: string; bio?: string };
 type Category = { id: number; name: string; description?: string };
 type Order = {
@@ -76,9 +77,12 @@ type Order = {
   customerId: string;
   items: CartLine[];
   total: number;
-  status: "Pending" | "Confirmed" | "Shipped" | "Delivered" | "Cancelled";
+  status: "Pending" | "Confirmed" | "Shipped" | "Out for Delivery" | "Delivered" | "Cancelled";
   paymentStatus: "Pending" | "Successful" | "Failed" | "Refunded";
   orderDate: string;
+  shippedDate?: string;
+  outForDeliveryDate?: string;
+  deliveredDate?: string;
   deliveryAddress?: string;
   trackingNumber?: string;
 };
@@ -185,6 +189,22 @@ function Bookroom() {
   const [account, setAccount] = useState<AccountProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+  const [toastType, setToastType] = useState<"success" | "info">("success");
+  const [notifications, setNotifications] = useState<Array<{ id: number; message: string; type: "success" | "info"; timestamp: Date }>>([]);
+  const [notificationPanelOpen, setNotificationPanelOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const showToastNotification = (message: string, type: "success" | "info" = "success") => {
+    setToastMessage(message);
+    setToastType(type);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+    
+    // Add to notification history
+    setNotifications(prev => [...prev, { id: Date.now(), message, type, timestamp: new Date() }]);
+    setUnreadCount(prev => prev + 1);
+  };
 
 
   const cartDetails = useMemo(() => cart.map((line) => ({ ...line, book: books.find((book) => book.id === line.bookId) })).filter((line): line is CartLine & { book: Book } => Boolean(line.book)), [cart, books]);
@@ -193,13 +213,13 @@ function Bookroom() {
   const filteredBooks = books.filter((book) => `${book.title} ${book.author} ${book.category} ${book.isbn}`.toLowerCase().includes(query.toLowerCase()));
 
   const addToCart = (bookId: number) => {
+    const book = books.find(b => b.id === bookId);
     setCart((current) => {
       const existing = current.find((line) => line.bookId === bookId);
       if (existing) return current.map((line) => line.bookId === bookId ? { ...line, quantity: Math.min(line.quantity + 1, books.find((book) => book.id === bookId)?.stock ?? line.quantity) } : line);
       return [...current, { bookId, quantity: 1 }];
     });
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 2000);
+    showToastNotification(`Added ${book?.title || "book"} to cart`);
   };
 
   const changeQuantity = (bookId: number, amount: number) => setCart((current) => current.map((line) => line.bookId === bookId ? { ...line, quantity: Math.max(0, line.quantity + amount) } : line).filter((line) => line.quantity > 0));
@@ -215,15 +235,17 @@ function Bookroom() {
           <div className="flex items-center gap-3">
             <Button className="md:hidden" variant="ghost" size="icon" aria-label="Open navigation" onClick={() => setMobileNavOpen(!mobileNavOpen)}><Menu /></Button>
             <button className="flex items-center text-left" onClick={() => selectModule("home")} aria-label="Go to Booksy overview">
-              <img src={logo} alt="Booksy logo" className="h-12 w-12 rounded-full" />
+              <img src={logo} alt="Booksy logo" className="h-16 w-35 rounded-full" />
             </button>
           </div>
           <div className="hidden items-center gap-6 md:flex">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">College project · bookstore desk</span>
+            {account && account.notifications && <div className="relative"><Button variant="ghost" size="icon" aria-label="Notifications" onClick={() => setNotificationPanelOpen(!notificationPanelOpen)}><Bell /></Button>{unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-terracotta text-[11px] font-bold text-cream">{unreadCount}</span>}</div>}
             <Button variant="outline" size="sm" onClick={() => setAccountOpen(true)}><CircleUserRound /> {account ? account.name : "Customer login"}</Button>
             <Button variant="default" size="sm" onClick={() => { if (!account) { setAccountOpen(true); } else { setCartOpen(true); } }}><ShoppingBag /> Cart <span className="rounded-full bg-primary-foreground/20 px-1.5 py-0.5 text-[11px]">{cartCount}</span></Button>
           </div>
           <div className="flex items-center gap-2 md:hidden">
+            {account && account.notifications && <div className="relative"><Button variant="ghost" size="icon" aria-label="Notifications" onClick={() => setNotificationPanelOpen(!notificationPanelOpen)}><Bell /></Button>{unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-terracotta text-[11px] font-bold text-cream">{unreadCount}</span>}</div>}
             <Button variant="ghost" size="icon" aria-label="Open customer login" onClick={() => setAccountOpen(true)}><CircleUserRound /></Button>
             <Button variant="default" size="icon" aria-label={`Open cart with ${cartCount} items`} onClick={() => { if (!account) { setAccountOpen(true); } else { setCartOpen(true); } }}><ShoppingBag /></Button>
           </div>
@@ -243,7 +265,7 @@ function Bookroom() {
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-10">
           {activeModule === "home" && <Overview onBrowse={() => selectModule("books")} onOpenOrders={() => selectModule("orders")} books={books} onSelectBook={setSelectedBook} account={account} onLogin={() => setAccountOpen(true)} onAdd={addToCart} cart={cart} changeQuantity={changeQuantity} />}
           {activeModule === "books" && <Catalog books={filteredBooks} query={query} setQuery={setQuery} onSelectBook={setSelectedBook} onAdd={addToCart} account={account} onLogin={() => setAccountOpen(true)} cart={cart} changeQuantity={changeQuantity} />}
-          {activeModule === "customers" && <CustomerSpace onLogin={() => setAccountOpen(true)} onBrowse={() => selectModule("books")} account={account} onOpenOrders={() => selectModule("orders")} onSignOut={() => { setAccount(null); setIsAdmin(false); setActiveModule("home"); }} />}
+          {activeModule === "customers" && <CustomerSpace onLogin={() => setAccountOpen(true)} onBrowse={() => selectModule("books")} account={account} onOpenOrders={() => selectModule("orders")} onSignOut={() => { setAccount(null); setIsAdmin(false); setActiveModule("home"); }} onUpdateAccount={(updates) => setAccount(prev => prev ? { ...prev, ...updates } : null)} onShowToast={showToastNotification} />}
           {activeModule === "orders" && <Orders orders={orders} account={account} onLogin={() => setAccountOpen(true)} />}
           {activeModule === "inventory" && isAdmin && <Inventory books={books} setBooks={setBooks} />}
           {activeModule === "reviews" && <ReviewsModule reviews={reviews} books={books} onAddReview={addReview} account={account} onLogin={() => setAccountOpen(true)} />}
@@ -252,7 +274,7 @@ function Bookroom() {
 
       {selectedBook && <BookDetails book={selectedBook} onClose={() => setSelectedBook(null)} onAdd={() => { addToCart(selectedBook.id); setSelectedBook(null); setCartOpen(true); }} account={account} onLogin={() => setAccountOpen(true)} />}
       {cartOpen && <CartDrawer details={cartDetails} total={cartTotal} onClose={() => setCartOpen(false)} onChange={changeQuantity} onCheckout={() => { setCartOpen(false); if (!account) { setAccountOpen(true); } else { setCheckoutOpen(true); } }} />}
-      {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} onAuthenticated={(profile, admin) => { setAccount(profile); setIsAdmin(admin); setAccountOpen(false); if (admin) setActiveModule("inventory"); }} onSignedOut={() => { setAccount(null); setIsAdmin(false); setActiveModule("home"); setAccountOpen(false); }} />}
+      {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} onAuthenticated={(profile, admin) => { setAccount(profile); setIsAdmin(admin); setAccountOpen(false); showToastNotification("Welcome!", "success"); if (admin) setActiveModule("inventory"); }} onSignedOut={() => { setAccount(null); setIsAdmin(false); setActiveModule("home"); setAccountOpen(false); }} />}
       {checkoutOpen && <CheckoutDialog total={cartTotal} onClose={() => setCheckoutOpen(false)} account={account} onComplete={() => { 
             // Reduce stock for each item in cart (FR28)
             cart.forEach(line => {
@@ -271,6 +293,18 @@ function Bookroom() {
             const userNamePrefix = (account?.name || "GUEST").slice(0, 4).toUpperCase();
             const randomDigits = Math.floor(1000 + Math.random() * 9000);
             const newOrderId = `${userNamePrefix}-${dayYear}-${randomDigits}`;
+            
+            // Calculate tracking dates
+            const orderDateObj = new Date(orderDate);
+            const shippedDateObj = new Date(orderDateObj);
+            shippedDateObj.setDate(shippedDateObj.getDate() + 2);
+            
+            const deliveryDays = Math.floor(Math.random() * 4) + 4; // 4-7 days after shipping
+            const deliveredDateObj = new Date(shippedDateObj);
+            deliveredDateObj.setDate(deliveredDateObj.getDate() + deliveryDays);
+            
+            const outForDeliveryDateObj = new Date(deliveredDateObj); // Same as delivered date
+            
             const newOrder: Order = {
               id: newOrderId,
               customerId: account?.id || "guest",
@@ -279,6 +313,9 @@ function Bookroom() {
               status: "Pending",
               paymentStatus: "Successful",
               orderDate: orderDate,
+              shippedDate: shippedDateObj.toISOString().split('T')[0]!,
+              outForDeliveryDate: outForDeliveryDateObj.toISOString().split('T')[0]!,
+              deliveredDate: deliveredDateObj.toISOString().split('T')[0]!,
               ...(account?.address && { deliveryAddress: account.address }),
               trackingNumber: `TRK${Date.now()}`
             };
@@ -286,13 +323,15 @@ function Bookroom() {
             setCheckoutOpen(false);
             setOrderPlaced(newOrderId);
             setCart([]);
+            showToastNotification("Order placed successfully!", "success");
           }} />}
-      {orderPlaced && <OrderConfirmation onClose={() => setOrderPlaced(false)} orderId={orderPlaced} />}
+      {orderPlaced && <OrderConfirmation onClose={() => setOrderPlaced(false)} orderId={orderPlaced} onTrackOrder={() => { setOrderPlaced(false); selectModule("orders"); }} />}
+      {notificationPanelOpen && <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/45 p-0 sm:items-center sm:p-6"><div className="relative max-h-[90vh] w-full max-w-md overflow-y-auto bg-paper p-6 shadow-2xl sm:p-8"><Button variant="ghost" size="icon" className="absolute right-4 top-4" onClick={() => setNotificationPanelOpen(false)} aria-label="Close notifications"><X /></Button><div className="mb-7 flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Notifications</p><h2 className="mt-2 text-4xl text-ink">Your activity</h2></div>{unreadCount > 0 && <Button variant="outline" size="sm" onClick={() => setUnreadCount(0)}>Read all</Button>}</div><div className="space-y-3">{notifications.length === 0 ? <p className="text-sm text-muted-foreground">No notifications yet.</p> : notifications.slice().reverse().map((notif) => <div key={notif.id} className={`flex items-start gap-3 rounded-md border border-line p-4 ${notif.type === "success" ? "bg-moss-soft" : "bg-blue-50"}`}><div className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${notif.type === "success" ? "bg-moss text-cream" : "bg-blue-600 text-cream"}`}>{notif.type === "success" ? <Check className="h-4 w-4" /> : <Bell className="h-4 w-4" />}</div><div className="flex-1"><p className="text-sm font-medium text-ink">{notif.message}</p><p className="mt-1 text-xs text-muted-foreground">{notif.timestamp.toLocaleString()}</p></div></div>)}</div></div></div>}
       {showToast && (
         <div className="fixed bottom-4 right-4 z-50 animate-in slide-in-from-right duration-300">
-          <div className="flex items-center gap-3 rounded-md border border-line bg-moss px-4 py-3 text-cream shadow-lg">
-            <Check className="h-5 w-5" />
-            <span className="font-medium">Added to cart</span>
+          <div className={`flex items-center gap-3 rounded-md border border-line px-4 py-3 shadow-lg ${toastType === "success" ? "bg-moss text-cream" : "bg-blue-600 text-cream"}`}>
+            {toastType === "success" ? <Check className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
+            <span className="font-medium">{toastMessage}</span>
           </div>
         </div>
       )}
@@ -333,7 +372,24 @@ function BookCard({ book, onSelect, onAdd, compact = false, account, onLogin, ca
   return <article className={`group border border-line bg-cream p-3 transition-transform hover:-translate-y-1 ${compact ? "" : "rounded-md"}`}><button className={`relative block w-full overflow-hidden text-left ${compact ? "aspect-[4/3]" : "aspect-[5/4]"}`} onClick={onSelect} aria-label={`View details for ${book.title}`}><div className={`${book.cover} flex h-full items-end justify-between p-5 text-cream`}><BookOpen className="h-8 w-8 opacity-60" /><span className="text-right font-serif text-lg leading-tight">{book.title}</span></div><div className="absolute left-3 top-3"><Badge className={book.stock === 0 ? "bg-destructive text-destructive-foreground" : "bg-cream text-ink"}>{book.stock === 0 ? "Out of stock" : `${book.stock} available`}</Badge></div></button><div className="px-1 pb-1 pt-4"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.1em] text-terracotta">{book.category}</p><h3 className="mt-1 text-xl leading-tight text-ink">{book.title}</h3><p className="mt-1 text-sm text-muted-foreground">by {book.author}</p></div><p className="font-semibold text-ink">{money(book.price)}</p></div><div className="mt-4 flex items-center justify-between gap-3"><span className="flex items-center gap-1 text-sm text-muted-foreground"><Star className="h-4 w-4 fill-sun text-sun" /> {book.rating}</span>{quantity > 0 ? <div className="flex items-center gap-2"><Button variant="outline" size="icon" className="h-8 w-8" onClick={() => changeQuantity(book.id, -1)}><Minus className="h-3 w-3" /></Button><span className="w-6 text-center text-sm font-medium">{quantity}</span><Button variant="outline" size="icon" className="h-8 w-8" onClick={() => changeQuantity(book.id, 1)}><Plus className="h-3 w-3" /></Button></div> : <Button size="sm" variant={book.stock === 0 ? "outline" : "default"} disabled={book.stock === 0} onClick={handleAddToCart}>{book.stock === 0 ? "Unavailable" : <><Plus /> Add to cart</>}</Button>}</div></div></article>;
 }
 
-function CustomerSpace({ onLogin, onBrowse, account, onOpenOrders, onSignOut }: { onLogin: () => void; onBrowse: () => void; account: AccountProfile | null; onOpenOrders: () => void; onSignOut: () => void }) {
+function CustomerSpace({ onLogin, onBrowse, account, onOpenOrders, onSignOut, onUpdateAccount, onShowToast }: { onLogin: () => void; onBrowse: () => void; account: AccountProfile | null; onOpenOrders: () => void; onSignOut: () => void; onUpdateAccount: (updates: Partial<AccountProfile>) => void; onShowToast: (message: string, type?: "success" | "info") => void }) {
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [editPhone, setEditPhone] = useState(account?.phone || "");
+  const [editAddress, setEditAddress] = useState(account?.address || "");
+  const [editLanguage, setEditLanguage] = useState(account?.language || "English");
+  const [editNotifications, setEditNotifications] = useState(account?.notifications || false);
+  
+  const handleSaveProfile = () => {
+    onUpdateAccount({
+      phone: editPhone,
+      address: editAddress,
+      language: editLanguage,
+      notifications: editNotifications
+    });
+    setEditProfileOpen(false);
+    onShowToast("Profile updated successfully!", "success");
+  };
+  
   if (account) {
     return (
       <div>
@@ -364,30 +420,38 @@ function CustomerSpace({ onLogin, onBrowse, account, onOpenOrders, onSignOut }: 
               <div className="space-y-3">
                 <div className="flex items-center justify-between border-b border-line pb-3">
                   <div>
-                    <p className="font-medium text-ink">Address</p>
-                    <p className="text-sm text-muted-foreground">{account.address || "Not set"}</p>
+                    <p className="font-medium text-ink">Phone</p>
+                    <p className="text-sm text-muted-foreground">{account.phone || "Not set"}</p>
                   </div>
-                  <Button variant="ghost" size="sm">Edit</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setEditProfileOpen(true)}>Edit</Button>
                 </div>
                 <div className="flex items-center justify-between border-b border-line pb-3">
                   <div>
-                    <p className="font-medium text-ink">Notifications</p>
-                    <p className="text-sm text-muted-foreground">Email updates</p>
+                    <p className="font-medium text-ink">Address</p>
+                    <p className="text-sm text-muted-foreground">{account.address || "Not set"}</p>
                   </div>
-                  <Button variant="ghost" size="sm">Configure</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setEditProfileOpen(true)}>Edit</Button>
+                </div>
+                <div className="flex items-center justify-between border-b border-line pb-3">
+                  <div>
+                    <p className="font-medium text-ink">Language</p>
+                    <p className="text-sm text-muted-foreground">{account.language || "English"}</p>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={() => setEditProfileOpen(true)}>Change</Button>
                 </div>
                 <div className="flex items-center justify-between pb-3">
                   <div>
-                    <p className="font-medium text-ink">Language</p>
-                    <p className="text-sm text-muted-foreground">English</p>
+                    <p className="font-medium text-ink">Notifications</p>
+                    <p className="text-sm text-muted-foreground">{account.notifications ? "Enabled" : "Disabled"}</p>
                   </div>
-                  <Button variant="ghost" size="sm">Change</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setEditProfileOpen(true)}>Configure</Button>
                 </div>
               </div>
             </div>
             <Button variant="destructive" className="w-full" onClick={onSignOut}><LogOut /> Log out</Button>
           </div>
         </div>
+        {editProfileOpen && <ModalShell onClose={() => setEditProfileOpen(false)}><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Profile settings</p><h2 className="mt-2 text-4xl text-ink">Edit your profile</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">Update your personal information and preferences.</p></div><div className="space-y-4"><Input placeholder="Phone number" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} /><Input placeholder="Delivery address" value={editAddress} onChange={(e) => setEditAddress(e.target.value)} /><div><label className="mb-2 block text-sm font-medium text-ink">Language</label><select value={editLanguage} onChange={(e) => setEditLanguage(e.target.value)} className="w-full rounded-md border border-line bg-cream px-3 py-2 text-sm"><option value="English">English</option><option value="Hindi">Hindi</option><option value="Spanish">Spanish</option><option value="French">French</option></select></div><div className="flex items-center gap-3"><input type="checkbox" id="notifications" checked={editNotifications} onChange={(e) => setEditNotifications(e.target.checked)} className="h-4 w-4" /><label htmlFor="notifications" className="text-sm text-ink">Enable notifications</label></div><div className="flex gap-3"><Button variant="outline" className="flex-1" onClick={() => setEditProfileOpen(false)}>Cancel</Button><Button className="flex-1" onClick={handleSaveProfile}>Save changes</Button></div></div></ModalShell>}
       </div>
     );
   }
@@ -437,6 +501,7 @@ function Orders({ orders, account, onLogin }: { orders: Order[]; account: Accoun
     switch (status) {
       case "Delivered": return "bg-moss-soft text-moss";
       case "Shipped": return "bg-sun text-ink";
+      case "Out for Delivery": return "bg-sky text-ink";
       case "Confirmed": return "bg-sky text-ink";
       case "Pending": return "bg-terracotta text-cream";
       case "Cancelled": return "bg-destructive text-destructive-foreground";
@@ -448,11 +513,18 @@ function Orders({ orders, account, onLogin }: { orders: Order[]; account: Accoun
     switch (status) {
       case "Delivered": return "bg-moss";
       case "Shipped": return "bg-terracotta";
+      case "Out for Delivery": return "bg-sky";
       case "Confirmed": return "bg-sky";
       case "Pending": return "bg-terracotta";
       case "Cancelled": return "bg-destructive";
       default: return "bg-muted-foreground";
     }
+  };
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return "TBD";
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
   return (
@@ -477,18 +549,46 @@ function Orders({ orders, account, onLogin }: { orders: Order[]; account: Accoun
         </div>
         <div className="divide-y divide-line">
           {orders.map((order) => (
-            <div key={order.id} className="grid gap-3 p-5 sm:grid-cols-[1.3fr_1fr_1fr_1fr] sm:items-center">
-              <div>
-                <p className="font-semibold text-ink">{order.id}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{order.items.length} items</p>
-                {order.trackingNumber && <p className="mt-1 text-xs text-muted-foreground">Tracking: {order.trackingNumber}</p>}
+            <div key={order.id} className="p-5">
+              <div className="grid gap-3 sm:grid-cols-[1.3fr_1fr_1fr_1fr] sm:items-center">
+                <div>
+                  <p className="font-semibold text-ink">{order.id}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{order.items.length} items</p>
+                  {order.trackingNumber && <p className="mt-1 text-xs text-muted-foreground">Tracking: {order.trackingNumber}</p>}
+                </div>
+                <p className="text-sm text-muted-foreground">{order.orderDate}</p>
+                <p className="font-semibold text-ink">{money(order.total)}</p>
+                <Badge className={getStatusColor(order.status)}>
+                  <span className={`status-dot mr-2 ${getStatusDotColor(order.status)}`} />
+                  {order.status}
+                </Badge>
               </div>
-              <p className="text-sm text-muted-foreground">{order.orderDate}</p>
-              <p className="font-semibold text-ink">{money(order.total)}</p>
-              <Badge className={getStatusColor(order.status)}>
-                <span className={`status-dot mr-2 ${getStatusDotColor(order.status)}`} />
-                {order.status}
-              </Badge>
+              <div className="mt-4 border-t border-line pt-4">
+                <p className="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-terracotta">Delivery tracking</p>
+                <div className="relative flex items-center justify-between gap-4">
+                  <div className="absolute top-2 left-2 right-2 h-0.5 bg-line" />
+                  <div className="relative z-10 flex flex-col items-center gap-1">
+                    <span className="h-4 w-4 rounded-full bg-moss" />
+                    <p className="text-xs font-medium text-ink">Order Placed</p>
+                    <p className="text-[10px] text-muted-foreground">{formatDate(order.orderDate)}</p>
+                  </div>
+                  <div className="relative z-10 flex flex-col items-center gap-1">
+                    <span className="h-4 w-4 rounded-full bg-terracotta" />
+                    <p className="text-xs font-medium text-ink">Shipped</p>
+                    <p className="text-[10px] text-muted-foreground">{formatDate(order.shippedDate || "")}</p>
+                  </div>
+                  <div className="relative z-10 flex flex-col items-center gap-1">
+                    <span className="h-4 w-4 rounded-full bg-terracotta" />
+                    <p className="text-xs font-medium text-ink">Out for Delivery</p>
+                    <p className="text-[10px] text-muted-foreground">{formatDate(order.outForDeliveryDate || "")}</p>
+                  </div>
+                  <div className="relative z-10 flex flex-col items-center gap-1">
+                    <span className="h-4 w-4 rounded-full bg-terracotta" />
+                    <p className="text-xs font-medium text-ink">Delivered</p>
+                    <p className="text-[10px] text-muted-foreground">{formatDate(order.deliveredDate || "")}</p>
+                  </div>
+                </div>
+              </div>
             </div>
           ))}
           {orders.length === 0 && (
@@ -844,12 +944,48 @@ const ADMIN_PASSWORD = import.meta.env["VITE_ADMIN_PASSWORD"] || "Veer@123";
 
 function AccountDialog({ account, onClose, onAuthenticated, onSignedOut }: { account: AccountProfile | null; onClose: () => void; onAuthenticated: (profile: AccountProfile, isAdmin: boolean) => void; onSignedOut: () => void }) {
   const [adminMode, setAdminMode] = useState(false);
+  const [step, setStep] = useState(1);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [language, setLanguage] = useState("English");
+  const [notifications, setNotifications] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
+
+  const submitStep1 = () => {
+    setMessage(null);
+    if (!email.trim() || !password || !name.trim() || !phone.trim()) {
+      setMessage({ type: "error", text: "Please enter your name, email, phone, and password." });
+      return;
+    }
+    if (password !== confirmPassword) {
+      setMessage({ type: "error", text: "Passwords do not match." });
+      return;
+    }
+    setStep(2);
+  };
+
+  const submitStep2 = () => {
+    setMessage(null);
+    if (!address.trim()) {
+      setMessage({ type: "error", text: "Please enter your address." });
+      return;
+    }
+    onAuthenticated({ 
+      id: "customer", 
+      name: name.trim(), 
+      email: email.trim(), 
+      phone: phone.trim(),
+      address: address.trim(),
+      language,
+      notifications
+    }, false);
+    onClose();
+  };
 
   const submit = async () => {
     setMessage(null);
@@ -864,17 +1000,6 @@ function AccountDialog({ account, onClose, onAuthenticated, onSignedOut }: { acc
       }
       onAuthenticated({ id: "admin", name: "Admin", email: ADMIN_EMAIL, phone: null }, true);
       onClose();
-    } else {
-      if (!email.trim() || !password || !name.trim()) {
-        setMessage({ type: "error", text: "Please enter your name, email, and password." });
-        return;
-      }
-      if (password !== confirmPassword) {
-        setMessage({ type: "error", text: "Passwords do not match." });
-        return;
-      }
-      onAuthenticated({ id: "customer", name: name.trim(), email: email.trim(), phone: null }, false);
-      onClose();
     }
   };
 
@@ -886,9 +1011,99 @@ function AccountDialog({ account, onClose, onAuthenticated, onSignedOut }: { acc
     return <ModalShell onClose={onClose}><div className="py-4"><span className="grid h-14 w-14 place-items-center rounded-full bg-moss-soft text-moss"><CircleUserRound className="h-7 w-7" /></span><h2 className="mt-4 text-4xl text-ink">{account.name}</h2><p className="mt-1 text-sm text-muted-foreground">{account.email}</p>{account.phone && <p className="mt-1 text-sm text-muted-foreground">{account.phone}</p>}{account.address && <p className="mt-1 text-sm text-muted-foreground">{account.address}</p>}<div className="mt-6 flex gap-3"><Button variant="outline" onClick={signOut}><LogOut /> Sign out</Button><Button onClick={onClose}>Continue browsing <ArrowRight /></Button></div></div></ModalShell>;
   }
 
-  return <ModalShell onClose={onClose}><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">{adminMode ? "Admin access" : "Customer account"}</p><h2 className="mt-2 text-4xl text-ink">{adminMode ? "Admin sign in" : "Welcome back"}</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">{adminMode ? "Sign in to access the admin dashboard and manage inventory." : "Sign in to see your profile, order history, and saved books."}</p></div><div className="space-y-4">{!adminMode && <><Input placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} /></>}<Input placeholder="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /><Input placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void submit(); }} />{!adminMode && <Input placeholder="Confirm password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void submit(); }} />}{message && <p className={`text-sm ${message.type === "error" ? "text-destructive" : "text-moss"}`}>{message.text}</p>}<Button className="w-full" disabled={busy} onClick={() => void submit()}>{busy ? "Please wait…" : "Sign in"} <ArrowRight /></Button></div><div className="mt-6 space-y-2 text-center text-sm text-muted-foreground"><div><Button variant="link" className="px-1" onClick={() => { setAdminMode(!adminMode); setMessage(null); }}><ShieldCheck className="h-3.5 w-3.5" /> {adminMode ? "Back to customer login" : "Admin login"}</Button></div></div></ModalShell>;
+  if (adminMode) {
+    return <ModalShell onClose={onClose}><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Admin access</p><h2 className="mt-2 text-4xl text-ink">Admin sign in</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">Sign in to access the admin dashboard and manage inventory.</p></div><div className="space-y-4"><Input placeholder="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /><Input placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void submit(); }} />{message && <p className={`text-sm ${message.type === "error" ? "text-destructive" : "text-moss"}`}>{message.text}</p>}<Button className="w-full" disabled={busy} onClick={() => void submit()}>{busy ? "Please wait…" : "Sign in"} <ArrowRight /></Button></div><div className="mt-6 space-y-2 text-center text-sm text-muted-foreground"><div><Button variant="link" className="px-1" onClick={() => { setAdminMode(false); setMessage(null); setStep(1); }}><ShieldCheck className="h-3.5 w-3.5" /> Back to customer login</Button></div></div></ModalShell>;
+  }
+
+  return <ModalShell onClose={onClose}><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Customer account</p><h2 className="mt-2 text-4xl text-ink">Create your account</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">Step {step} of 2</p></div>
+    {step === 1 ? (
+      <div className="space-y-4">
+        <Input placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input placeholder="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Input placeholder="Phone number" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <Input placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Input placeholder="Confirm password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void submitStep1(); }} />
+        {message && <p className={`text-sm ${message.type === "error" ? "text-destructive" : "text-moss"}`}>{message.text}</p>}
+        <Button className="w-full" disabled={busy} onClick={() => void submitStep1()}>{busy ? "Please wait…" : "Continue"} <ArrowRight /></Button>
+      </div>
+    ) : (
+      <div className="space-y-4">
+        <Input placeholder="Delivery address" value={address} onChange={(e) => setAddress(e.target.value)} />
+        <div>
+          <label className="mb-2 block text-sm font-medium text-ink">Language</label>
+          <select value={language} onChange={(e) => setLanguage(e.target.value)} className="w-full rounded-md border border-line bg-cream px-3 py-2 text-sm">
+            <option value="English">English</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Spanish">Spanish</option>
+            <option value="French">French</option>
+          </select>
+        </div>
+        <div className="flex items-center gap-3">
+          <input type="checkbox" id="notifications" checked={notifications} onChange={(e) => setNotifications(e.target.checked)} className="h-4 w-4" />
+          <label htmlFor="notifications" className="text-sm text-ink">Enable notifications</label>
+        </div>
+        {message && <p className={`text-sm ${message.type === "error" ? "text-destructive" : "text-moss"}`}>{message.text}</p>}
+        <div className="flex gap-3">
+          <Button variant="outline" className="flex-1" onClick={() => setStep(1)}>Back</Button>
+          <Button className="flex-1" disabled={busy} onClick={() => void submitStep2()}>{busy ? "Please wait…" : "Sign up"} <ArrowRight /></Button>
+        </div>
+      </div>
+    )}
+    <div className="mt-6 space-y-2 text-center text-sm text-muted-foreground">
+      <div><Button variant="link" className="px-1" onClick={() => { setAdminMode(true); setMessage(null); setStep(1); }}><ShieldCheck className="h-3.5 w-3.5" /> Admin login</Button></div>
+    </div>
+  </ModalShell>;
 }
 
-function CheckoutDialog({ total, onClose, onComplete, account }: { total: number; onClose: () => void; onComplete: () => void; account: AccountProfile | null }) { const [payment, setPayment] = useState("Cash on Delivery"); return <ModalShell onClose={onClose}><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Checkout · demo mode</p><h2 className="mt-2 text-4xl text-ink">Ready to order?</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">Add a delivery address and choose a dummy payment method. Nothing will be charged.</p></div><div className="space-y-4"><Input placeholder="Full name" defaultValue={account?.name || ""} /><Input placeholder="Delivery address" /><div><label className="mb-2 block text-sm font-medium text-ink">Payment method</label><div className="grid gap-2 sm:grid-cols-3">{["Cash on Delivery", "UPI", "Card"].map((method) => <button key={method} onClick={() => setPayment(method)} className={`border p-3 text-left text-sm transition-colors ${payment === method ? "border-terracotta bg-moss-soft text-moss" : "border-line bg-cream text-muted-foreground hover:border-terracotta"}`}><CreditCard className="mb-2 h-4 w-4" />{method}</button>)}</div></div><div className="mt-5 flex items-center justify-between border-t border-line pt-5"><span className="text-muted-foreground">Order total</span><span className="font-serif text-3xl text-ink">{money(total)}</span></div><Button className="w-full" onClick={onComplete}><Check /> Place order with {payment}</Button></div></ModalShell>; }
+function CheckoutDialog({ total, onClose, onComplete, account }: { total: number; onClose: () => void; onComplete: () => void; account: AccountProfile | null }) { 
+  const [payment, setPayment] = useState("Cash on Delivery");
+  const [fullName, setFullName] = useState(account?.name || "");
+  const [phone, setPhone] = useState(account?.phone || "");
+  const [address, setAddress] = useState(account?.address || "");
+  const [cardNumber, setCardNumber] = useState(account?.cardNumber || "");
+  const [cardExpiry, setCardExpiry] = useState(account?.cardExpiry || "");
+  const [cardCvv, setCardCvv] = useState(account?.cardCvv || "");
+  const [upiId, setUpiId] = useState(account?.upiId || "");
+  const [upiApp, setUpiApp] = useState(account?.upiApp || "GPay");
+  const [upiSubOption, setUpiSubOption] = useState<"netbanking" | "upiId" | "apps">("upiId");
+  const [isProcessing, setIsProcessing] = useState(false);
+  
+  // Auto-fill dummy card details when Card payment is selected
+  const handlePaymentChange = (method: string) => {
+    setPayment(method);
+    if (method === "Card" && !cardNumber) {
+      setCardNumber("4242 4242 4242 4242");
+      setCardExpiry("12/28");
+      setCardCvv("123");
+    }
+  };
+  
+  // Auto-generate UPI ID when UPI ID sub-option is selected
+  const handleUpiSubOptionChange = (option: "netbanking" | "upiId" | "apps") => {
+    setUpiSubOption(option);
+    if (option === "upiId" && account && !upiId) {
+      const nameParts = account.name.trim().split(" ");
+      const upiName = nameParts.join("").toLowerCase();
+      setUpiId(`${upiName}@okicicibank`);
+    }
+  };
+  
+  const handlePlaceOrder = () => {
+    setIsProcessing(true);
+    setTimeout(() => {
+      setIsProcessing(false);
+      onComplete();
+    }, 2000);
+  };
+  
+  return <ModalShell onClose={onClose}><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Checkout · demo mode</p><h2 className="mt-2 text-4xl text-ink">Ready to order?</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">Add a delivery address and choose a payment method. Nothing will be charged.</p></div><div className="space-y-4"><Input placeholder="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} /><Input placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} /><Input placeholder="Delivery address" value={address} onChange={(e) => setAddress(e.target.value)} /><div><label className="mb-2 block text-sm font-medium text-ink">Payment method</label><div className="grid gap-2 sm:grid-cols-3">{["Cash on Delivery", "UPI", "Card"].map((method) => <button key={method} onClick={() => handlePaymentChange(method)} className={`border p-3 text-left text-sm transition-colors ${payment === method ? "border-terracotta bg-moss-soft text-moss" : "border-line bg-cream text-muted-foreground hover:border-terracotta"}`}><CreditCard className="mb-2 h-4 w-4" />{method}</button>)}</div></div>{payment === "Card" && <div className="space-y-3 border-t border-line pt-4"><Input placeholder="Card number" value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} /><Input placeholder="MM/YY" value={cardExpiry} onChange={(e) => setCardExpiry(e.target.value)} /><Input placeholder="CVV" type="password" value={cardCvv} onChange={(e) => setCardCvv(e.target.value)} /></div>}{payment === "UPI" && <div className="space-y-3 border-t border-line pt-4"><div className="flex gap-3"><button onClick={() => handleUpiSubOptionChange("netbanking")} className={`flex-1 border p-3 text-sm transition-colors ${upiSubOption === "netbanking" ? "border-terracotta bg-moss-soft text-moss" : "border-line bg-cream text-muted-foreground hover:border-terracotta"}`}>Netbanking</button><button onClick={() => handleUpiSubOptionChange("upiId")} className={`flex-1 border p-3 text-sm transition-colors ${upiSubOption === "upiId" ? "border-terracotta bg-moss-soft text-moss" : "border-line bg-cream text-muted-foreground hover:border-terracotta"}`}>UPI ID</button><button onClick={() => handleUpiSubOptionChange("apps")} className={`flex-1 border p-3 text-sm transition-colors ${upiSubOption === "apps" ? "border-terracotta bg-moss-soft text-moss" : "border-line bg-cream text-muted-foreground hover:border-terracotta"}`}>Apps</button></div>{upiSubOption === "netbanking" && <Input placeholder="Bank name" />}{upiSubOption === "upiId" && <Input placeholder="UPI ID" value={upiId} onChange={(e) => setUpiId(e.target.value)} />}{upiSubOption === "apps" && <><select value={upiApp} onChange={(e) => setUpiApp(e.target.value)} className="w-full rounded-md border border-line bg-cream px-3 py-2 text-sm"><option value="GPay">Google Pay</option><option value="PhonePe">PhonePe</option><option value="Paytm">Paytm</option><option value="Navi">Navi</option></select><Input placeholder="UPI ID" value={upiId} onChange={(e) => setUpiId(e.target.value)} className="mt-3" /></>}</div>}<div className="mt-5 flex items-center justify-between border-t border-line pt-5"><span className="text-muted-foreground">Order total</span><span className="font-serif text-3xl text-ink">{money(total)}</span></div><Button className="w-full" disabled={isProcessing} onClick={handlePlaceOrder}>{isProcessing ? "Processing payment..." : <><Check /> Place order with {payment}</>}</Button></div></ModalShell>; }
 
-function OrderConfirmation({ onClose, orderId }: { onClose: () => void; orderId: string }) { return <ModalShell onClose={onClose}><div className="py-8 text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-moss-soft text-moss"><Check className="h-8 w-8" /></span><p className="mt-6 text-xs font-bold uppercase tracking-[0.16em] text-moss">Order placed</p><h2 className="mt-2 text-4xl text-ink">Thanks for your order!</h2><p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted-foreground">Your order <strong className="text-ink">{orderId}</strong> is confirmed. We'll move it to Processing shortly.</p><div className="mt-7 border border-line bg-paper-soft p-4 text-left"><div className="flex justify-between text-sm"><span className="text-muted-foreground">Payment</span><span className="font-semibold text-ink">Recorded for demo</span></div><div className="mt-3 flex justify-between text-sm"><span className="text-muted-foreground">Delivery</span><span className="font-semibold text-ink">Order Placed</span></div></div><Button className="mt-6" onClick={onClose}>Continue browsing <ArrowRight /></Button></div></ModalShell>; }
+function OrderConfirmation({ onClose, orderId, onTrackOrder }: { onClose: () => void; orderId: string; onTrackOrder: () => void }) { 
+  const [showConfetti, setShowConfetti] = useState(true);
+  
+  useEffect(() => {
+    const timer = setTimeout(() => setShowConfetti(false), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+  
+  return <ModalShell onClose={onClose}><div className="py-8 text-center relative">{showConfetti && <div className="absolute inset-0 pointer-events-none overflow-hidden"><div className="absolute top-0 left-1/4 animate-bounce" style={{ animationDelay: '0s' }}>🎉</div><div className="absolute top-4 right-1/4 animate-bounce" style={{ animationDelay: '0.2s' }}>🎊</div><div className="absolute top-8 left-1/3 animate-bounce" style={{ animationDelay: '0.4s' }}>✨</div><div className="absolute top-2 right-1/3 animate-bounce" style={{ animationDelay: '0.6s' }}>🎈</div><div className="absolute top-12 left-1/2 animate-bounce" style={{ animationDelay: '0.8s' }}>🎉</div><div className="absolute top-6 right-1/2 animate-bounce" style={{ animationDelay: '1s' }}>🎊</div></div>}<span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-blue-100 text-blue-600"><Check className="h-10 w-10" /></span><p className="mt-6 text-xs font-bold uppercase tracking-[0.16em] text-blue-600">Payment done</p><h2 className="mt-2 text-4xl text-ink">Order placed successful!</h2><p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted-foreground">Your order <strong className="text-ink">{orderId}</strong> is confirmed. We'll move it to Processing shortly.</p><div className="mt-7 border border-line bg-paper-soft p-4 text-left"><div className="flex justify-between text-sm"><span className="text-muted-foreground">Payment</span><span className="font-semibold text-blue-600">Successful</span></div><div className="mt-3 flex justify-between text-sm"><span className="text-muted-foreground">Delivery</span><span className="font-semibold text-ink">Order Placed</span></div></div><Button className="mt-6" onClick={onTrackOrder}><Truck /> Track order</Button></div></ModalShell>; }

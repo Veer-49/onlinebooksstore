@@ -47,6 +47,7 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "Browse books, manage a cart, place dummy-payment orders, and manage inventory in Bookroom." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
     ],
   }),
   component: Bookroom,
@@ -274,7 +275,7 @@ function Bookroom() {
 
       {selectedBook && <BookDetails book={selectedBook} onClose={() => setSelectedBook(null)} onAdd={() => { addToCart(selectedBook.id); setSelectedBook(null); setCartOpen(true); }} account={account} onLogin={() => setAccountOpen(true)} />}
       {cartOpen && <CartDrawer details={cartDetails} total={cartTotal} onClose={() => setCartOpen(false)} onChange={changeQuantity} onCheckout={() => { setCartOpen(false); if (!account) { setAccountOpen(true); } else { setCheckoutOpen(true); } }} />}
-      {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} onAuthenticated={(profile, admin) => { setAccount(profile); setIsAdmin(admin); setAccountOpen(false); showToastNotification("Welcome!", "success"); if (admin) setActiveModule("inventory"); }} onSignedOut={() => { setAccount(null); setIsAdmin(false); setActiveModule("home"); setAccountOpen(false); }} />}
+      {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} onAuthenticated={(profile, admin) => { setAccount(profile); setIsAdmin(admin); setAccountOpen(false); showToastNotification(`Welcome ${profile.name} to Booksy!`, "success"); if (admin) setActiveModule("inventory"); }} onSignedOut={() => { setAccount(null); setIsAdmin(false); setActiveModule("home"); setAccountOpen(false); }} />}
       {checkoutOpen && <CheckoutDialog total={cartTotal} onClose={() => setCheckoutOpen(false)} account={account} onComplete={() => { 
             // Reduce stock for each item in cart (FR28)
             cart.forEach(line => {

@@ -14,18 +14,33 @@ SET search_path = pg_catalog, public
 AS $$
 DECLARE
   order_id UUID := gen_random_uuid();
-  order_number TEXT := 'BR-' || to_char(now(), 'YYYY') || '-' || upper(substr(replace(order_id::text, '-', ''), 1, 6));
+  customer_name TEXT := '';
+  name_prefix TEXT := '';
+  order_number TEXT := '';
   item JSONB;
   book_row public.books%ROWTYPE;
   book_id_value BIGINT;
   quantity_value INTEGER;
   calculated_total NUMERIC(10,2) := 0;
   tracking_number TEXT := 'TRK-' || upper(substr(replace(order_id::text, '-', ''), 1, 10));
+  random_digits TEXT := lpad(floor(random() * 10000)::text, 4, '0');
 BEGIN
   IF _user_id IS NULL THEN RAISE EXCEPTION 'A signed-in customer is required'; END IF;
   IF jsonb_typeof(_items) <> 'array' OR jsonb_array_length(_items) = 0 THEN RAISE EXCEPTION 'Your cart is empty'; END IF;
   IF length(trim(_delivery_name)) = 0 OR length(trim(_delivery_address)) = 0 THEN RAISE EXCEPTION 'Delivery details are required'; END IF;
   IF _payment_method NOT IN ('Cash on Delivery', 'UPI', 'Card') THEN RAISE EXCEPTION 'Unsupported payment method'; END IF;
+
+  -- Get customer name from profiles table
+  SELECT name INTO customer_name FROM public.profiles WHERE id = _user_id;
+  
+  -- Generate name prefix (first 4 characters, uppercase)
+  name_prefix := upper(substr(replace(trim(customer_name), ' ', ''), 1, 4));
+  IF length(name_prefix) < 4 THEN
+    name_prefix := upper(substr(name_prefix || 'XXXX', 1, 4));
+  END IF;
+  
+  -- Generate order number: NAME-DDYY-RANDOM
+  order_number := name_prefix || '-' || to_char(now(), 'DDYY') || '-' || random_digits;
 
   INSERT INTO public.orders (id, user_id, order_number, payment_method, delivery_name, delivery_address)
   VALUES (order_id, _user_id, order_number, trim(_payment_method), trim(_delivery_name), trim(_delivery_address));
@@ -57,5 +72,5 @@ BEGIN
   RETURN jsonb_build_object('id', order_id, 'order_number', order_number, 'total', calculated_total, 'payment_status', 'demo_recorded', 'delivery_status', 'order_placed', 'tracking_number', tracking_number);
 END;
 $$;
-REVOKE EXECUTE ON FUNCTION public.place_order_for_user(UUID, JSONB, TEXT, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.place_order_for_user(UUID, JSONB, TEXT, TEXT, TEXT) TO service_role;
+REVOKE EXECUTE ON FUNCTION public.place_order_for_user(UUID, JSONB, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.place_order_for_user(UUID, JSONB, TEXT, TEXT, TEXT) TO authenticated, service_role;

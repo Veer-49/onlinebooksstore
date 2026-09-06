@@ -2353,8 +2353,11 @@ function AccountDialog({ account, onClose, onAuthenticated, onSignedOut, forceAd
             id: authData.user.id,
             email: email.trim(),
             name: name.trim(),
-            phone: phone.trim()
-          });
+            phone: phone.trim(),
+            address: address.trim(),
+            language: language,
+            notifications: notifications
+          } as any);
 
         if (profileError) {
           console.error('Error creating profile:', profileError);
@@ -2448,7 +2451,16 @@ function AccountDialog({ account, onClose, onAuthenticated, onSignedOut, forceAd
   };
 
   const submitStep1 = () => {
-    handleSignUp();
+    setMessage(null);
+    if (!email.trim() || !password || !name.trim() || !phone.trim()) {
+      setMessage({ type: "error", text: "Please enter your name, email, phone, and password." });
+      return;
+    }
+    if (password !== confirmPassword) {
+      setMessage({ type: "error", text: "Passwords do not match." });
+      return;
+    }
+    setStep(2);
   };
 
   const submitStep2 = async () => {
@@ -2460,35 +2472,51 @@ function AccountDialog({ account, onClose, onAuthenticated, onSignedOut, forceAd
     
     setBusy(true);
     try {
-      // Update profile with address after sign-in
-      if (account?.id) {
-        const { error } = await supabase
+      // Sign up with Supabase with email confirmation
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: email.trim(),
+        password: password,
+        options: {
+          data: {
+            name: name.trim(),
+            phone: phone.trim()
+          },
+          emailRedirectTo: window.location.origin
+        }
+      });
+
+      if (authError) {
+        setMessage({ type: "error", text: authError.message });
+        setBusy(false);
+        return;
+      }
+
+      if (authData.user) {
+        // Create profile in profiles table with all data
+        const { error: profileError } = await supabase
           .from('profiles')
-          .update({
+          .insert({
+            id: authData.user.id,
+            email: email.trim(),
+            name: name.trim(),
+            phone: phone.trim(),
             address: address.trim(),
             language: language,
             notifications: notifications
-          } as any)
-          .eq('id', account.id);
+          } as any);
 
-        if (error) {
-          console.error('Error updating profile:', error);
-          setMessage({ type: "error", text: "Failed to update profile." });
-          setBusy(false);
-          return;
+        if (profileError) {
+          console.error('Error creating profile:', profileError);
+          // Don't fail the sign-up process if profile creation fails due to RLS
         }
 
-        // Update local account state
-        onAuthenticated({ 
-          ...account,
-          address: address.trim(),
-          language: language,
-          notifications: notifications
-        }, false);
+        // Show verification popup
+        setPendingEmail(email.trim());
+        setPendingUserId(authData.user.id);
+        setVerificationMode(true);
       }
-      onClose();
     } catch (error) {
-      setMessage({ type: "error", text: "An error occurred saving your profile." });
+      setMessage({ type: "error", text: "An error occurred during sign up." });
     } finally {
       setBusy(false);
     }

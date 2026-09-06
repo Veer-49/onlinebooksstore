@@ -24,6 +24,7 @@ DECLARE
   calculated_total NUMERIC(10,2) := 0;
   tracking_number TEXT := 'TRK-' || upper(substr(replace(order_id::text, '-', ''), 1, 10));
   random_digits TEXT := lpad(floor(random() * 10000)::text, 4, '0');
+  payment_status TEXT := 'demo_recorded';
 BEGIN
   IF _user_id IS NULL THEN RAISE EXCEPTION 'A signed-in customer is required'; END IF;
   IF jsonb_typeof(_items) <> 'array' OR jsonb_array_length(_items) = 0 THEN RAISE EXCEPTION 'Your cart is empty'; END IF;
@@ -65,11 +66,19 @@ BEGIN
   END LOOP;
 
   UPDATE public.orders SET total = calculated_total WHERE id = order_id;
+  
+  -- Set payment status based on payment method
+  IF trim(_payment_method) = 'Cash on Delivery' THEN
+    payment_status := 'Pending';
+  ELSE
+    payment_status := 'demo_recorded';
+  END IF;
+  
   INSERT INTO public.payments (order_id, user_id, method, status, amount, reference)
-  VALUES (order_id, _user_id, trim(_payment_method), 'demo_recorded', calculated_total, 'DEMO-' || upper(substr(replace(order_id::text, '-', ''), 1, 8)));
+  VALUES (order_id, _user_id, trim(_payment_method), payment_status, calculated_total, 'DEMO-' || upper(substr(replace(order_id::text, '-', ''), 1, 8)));
   INSERT INTO public.deliveries (order_id, user_id, recipient_name, address, status, tracking_number, estimated_delivery)
   VALUES (order_id, _user_id, trim(_delivery_name), trim(_delivery_address), 'order_placed', tracking_number, current_date + 7);
-  RETURN jsonb_build_object('id', order_id, 'order_number', order_number, 'total', calculated_total, 'payment_status', 'demo_recorded', 'delivery_status', 'order_placed', 'tracking_number', tracking_number);
+  RETURN jsonb_build_object('id', order_id, 'order_number', order_number, 'total', calculated_total, 'payment_status', payment_status, 'delivery_status', 'order_placed', 'tracking_number', tracking_number);
 END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.place_order_for_user(UUID, JSONB, TEXT, TEXT, TEXT) FROM PUBLIC, anon;

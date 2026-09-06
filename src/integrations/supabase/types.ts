@@ -529,6 +529,16 @@ export type Database = {
         }
         Returns: Json
       }
+      place_order_for_user: {
+        Args: {
+          _delivery_address: string
+          _delivery_name: string
+          _items: Json
+          _payment_method: string
+          _user_id: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"

@@ -16,18 +16,21 @@ export type Database = {
     Tables: {
       authors: {
         Row: {
+          bio: string
           created_at: string
           id: number
           name: string
           updated_at: string
         }
         Insert: {
+          bio?: string
           created_at?: string
           id?: number
           name: string
           updated_at?: string
         }
         Update: {
+          bio?: string
           created_at?: string
           id?: number
           name?: string
@@ -43,7 +46,10 @@ export type Database = {
           created_at: string
           description: string
           id: number
+          isbn: string
           price: number
+          publication_date: string | null
+          publisher: string
           rating: number
           stock: number
           title: string
@@ -56,7 +62,10 @@ export type Database = {
           created_at?: string
           description?: string
           id?: number
+          isbn?: string
           price: number
+          publication_date?: string | null
+          publisher?: string
           rating?: number
           stock?: number
           title: string
@@ -69,7 +78,10 @@ export type Database = {
           created_at?: string
           description?: string
           id?: number
+          isbn?: string
           price?: number
+          publication_date?: string | null
+          publisher?: string
           rating?: number
           stock?: number
           title?: string
@@ -92,26 +104,162 @@ export type Database = {
           },
         ]
       }
+      cart_items: {
+        Row: {
+          book_id: number
+          cart_id: string
+          created_at: string
+          id: string
+          quantity: number
+          updated_at: string
+        }
+        Insert: {
+          book_id: number
+          cart_id: string
+          created_at?: string
+          id?: string
+          quantity: number
+          updated_at?: string
+        }
+        Update: {
+          book_id?: number
+          cart_id?: string
+          created_at?: string
+          id?: string
+          quantity?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cart_items_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cart_items_cart_id_fkey"
+            columns: ["cart_id"]
+            isOneToOne: false
+            referencedRelation: "shopping_carts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categories: {
         Row: {
           created_at: string
+          description: string
           id: number
           name: string
           updated_at: string
         }
         Insert: {
           created_at?: string
+          description?: string
           id?: number
           name: string
           updated_at?: string
         }
         Update: {
           created_at?: string
+          description?: string
           id?: number
           name?: string
           updated_at?: string
         }
         Relationships: []
+      }
+      deliveries: {
+        Row: {
+          address: string
+          created_at: string
+          delivered_at: string | null
+          estimated_delivery: string | null
+          id: string
+          order_id: string
+          recipient_name: string
+          shipped_at: string | null
+          status: string
+          tracking_number: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address: string
+          created_at?: string
+          delivered_at?: string | null
+          estimated_delivery?: string | null
+          id?: string
+          order_id: string
+          recipient_name: string
+          shipped_at?: string | null
+          status?: string
+          tracking_number?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          delivered_at?: string | null
+          estimated_delivery?: string | null
+          id?: string
+          order_id?: string
+          recipient_name?: string
+          shipped_at?: string | null
+          status?: string
+          tracking_number?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deliveries_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory: {
+        Row: {
+          book_id: number
+          created_at: string
+          id: string
+          quantity_on_hand: number
+          reorder_level: number
+          reserved_quantity: number
+          updated_at: string
+        }
+        Insert: {
+          book_id: number
+          created_at?: string
+          id?: string
+          quantity_on_hand?: number
+          reorder_level?: number
+          reserved_quantity?: number
+          updated_at?: string
+        }
+        Update: {
+          book_id?: number
+          created_at?: string
+          id?: string
+          quantity_on_hand?: number
+          reorder_level?: number
+          reserved_quantity?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: true
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       order_items: {
         Row: {
@@ -200,6 +348,50 @@ export type Database = {
         }
         Relationships: []
       }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          method: string
+          order_id: string
+          reference: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method: string
+          order_id: string
+          reference?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          order_id?: string
+          reference?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -271,6 +463,30 @@ export type Database = {
           },
         ]
       }
+      shopping_carts: {
+        Row: {
+          created_at: string
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -310,6 +526,16 @@ export type Database = {
           _delivery_name: string
           _items: Json
           _payment_method: string
+        }
+        Returns: Json
+      }
+      place_order_for_user: {
+        Args: {
+          _delivery_address: string
+          _delivery_name: string
+          _items: Json
+          _payment_method: string
+          _user_id: string
         }
         Returns: Json
       }

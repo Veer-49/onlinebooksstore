@@ -394,26 +394,35 @@ export type Database = {
       }
       profiles: {
         Row: {
+          address: string | null
           created_at: string
           email: string
           id: string
+          language: string | null
           name: string
+          notifications: boolean | null
           phone: string | null
           updated_at: string
         }
         Insert: {
+          address?: string | null
           created_at?: string
           email: string
           id: string
+          language?: string | null
           name?: string
+          notifications?: boolean | null
           phone?: string | null
           updated_at?: string
         }
         Update: {
+          address?: string | null
           created_at?: string
           email?: string
           id?: string
+          language?: string | null
           name?: string
+          notifications?: boolean | null
           phone?: string | null
           updated_at?: string
         }
@@ -520,6 +529,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_admin_user: { Args: never; Returns: boolean }
       place_order: {
         Args: {
           _delivery_address: string

@@ -1,10 +1,11 @@
 # Software Requirements Specification (SRS)
-## Booksy Online Bookstore
 
-**Version**: 1.0  
-**Date**: September 5, 2026  
+## Booksy — Online Bookstore Application
+
+**Version**: 2.0  
+**Date**: 7 September 2026  
 **Prepared by**: Development Team  
-**Project**: Booksy - Online Bookstore Application
+**Project**: Booksy — Online Bookstore
 
 ---
 
@@ -12,30 +13,31 @@
 
 1. [Introduction](#1-introduction)
    - 1.1 Purpose
-   - 1.2 Document Conventions
-   - 1.3 Intended Audience
-   - 1.4 Project Scope
+   - 1.2 Intended Audience
+   - 1.3 Project Scope
+   - 1.4 Definitions, Acronyms and Abbreviations
    - 1.5 References
+   - 1.6 Document Conventions
 2. [Overall Description](#2-overall-description)
    - 2.1 Product Perspective
    - 2.2 Product Functions
    - 2.3 User Characteristics
-   - 2.4 Constraints
-   - 2.5 Assumptions and Dependencies
+   - 2.4 Operating Environment
+   - 2.5 Design and Implementation Constraints
+   - 2.6 Assumptions and Dependencies
 3. [System Features](#3-system-features)
-   - 3.1 User Authentication
-   - 3.2 Book Catalog Management
-   - 3.3 Shopping Cart
-   - 3.4 Checkout Process
-   - 3.5 Order Management
-   - 3.6 Review System
-   - 3.7 Admin Inventory Management
-   - 3.8 Customer Profile Management
-4. [External Interface Requirements](#4-external-interface-requirements)
-   - 4.1 User Interfaces
-   - 4.2 Hardware Interfaces
-   - 4.3 Software Interfaces
-   - 4.4 Communications Interfaces
+   - 3.1 Module 1 — Book, Author & Category Management
+   - 3.2 Module 2 — Customer & Shopping Cart
+   - 3.3 Module 3 — Order, Payment & Delivery
+   - 3.4 Module 4 — Review & Inventory
+4. [Functional Requirements](#4-functional-requirements)
+   - 4.1 User Authentication & Authorization
+   - 4.2 Catalog Management
+   - 4.3 Shopping Cart
+   - 4.4 Order, Payment & Delivery
+   - 4.5 Review System
+   - 4.6 Inventory Management
+   - 4.7 Admin Panel
 5. [Non-Functional Requirements](#5-non-functional-requirements)
    - 5.1 Performance Requirements
    - 5.2 Security Requirements
@@ -43,13 +45,23 @@
    - 5.4 Availability Requirements
    - 5.5 Maintainability Requirements
    - 5.6 Portability Requirements
-6. [Other Requirements](#6-other-requirements)
-   - 6.1 Database Requirements
-   - 6.2 Internationalization Requirements
-   - 6.3 Legal Requirements
-7. [Use Cases](#7-use-cases)
-8. [Data Requirements](#8-data-requirements)
-9. [Appendices](#9-appendices)
+   - 5.7 Usability Requirements
+   - 5.8 Scalability Requirements
+6. [External Interface Requirements](#6-external-interface-requirements)
+   - 6.1 User Interfaces
+   - 6.2 Hardware Interfaces
+   - 6.3 Software Interfaces
+   - 6.4 Communications Interfaces
+7. [Data Requirements](#7-data-requirements)
+   - 7.1 Database Scope
+   - 7.2 Entity Definitions
+   - 7.3 Data Retention
+8. [Use Cases](#8-use-cases)
+9. [Other Requirements](#9-other-requirements)
+   - 9.1 Legal and Compliance Requirements
+   - 9.2 Backup and Recovery
+   - 9.3 Future Enhancements
+10. [Appendices](#10-appendices)
 
 ---
 
@@ -57,52 +69,72 @@
 
 ### 1.1 Purpose
 
-This Software Requirements Specification (SRS) document describes the functional and non-functional requirements for the Booksy Online Bookstore application. The purpose of this document is to provide a comprehensive guide for developers, testers, and stakeholders to understand the system requirements, design, and functionality.
+This Software Requirements Specification (SRS) defines the complete functional and non-functional requirements for **Booksy**, a responsive online bookstore web application. It serves as the authoritative reference for developers, testers, project managers, and stakeholders during design, implementation, verification, and maintenance.
 
-### 1.2 Document Conventions
+### 1.2 Intended Audience
 
-This document follows the IEEE 830 standard for Software Requirements Specification. All requirements are numbered and categorized for easy reference. The document uses the following conventions:
+- Software developers and engineers
+- Quality assurance testers
+- Project managers and product owners
+- System architects
+- Business stakeholders and clients
+- End users (customers and administrators)
 
-- **FR**: Functional Requirement
-- **NFR**: Non-Functional Requirement
-- **UC**: Use Case
-- **Priority**: High, Medium, Low
+### 1.3 Project Scope
 
-### 1.3 Intended Audience
-
-This document is intended for:
-- Software Developers
-- Quality Assurance Testers
-- Project Managers
-- System Architects
-- Stakeholders and Clients
-
-### 1.4 Project Scope
-
-Booksy is a web-based online bookstore application that allows customers to browse, search, and purchase books online. The system includes customer registration, shopping cart functionality, order management, review system, and an admin panel for inventory management.
+**Booksy** is a full-stack web application that allows customers to browse, search, purchase, and review books online. It provides an admin panel for managing books, authors, categories, inventory, orders, reviews, and customer accounts.
 
 **In Scope:**
-- User authentication and authorization
-- Book catalog browsing and search
+
+- Customer and admin authentication
+- Book catalog browsing, search, and filtering
 - Shopping cart management
-- Order placement and tracking
+- Dummy order placement, payment, and delivery tracking
 - Customer reviews and ratings
-- Admin inventory management
+- Inventory and stock management
+- Admin dashboard for content and order management
 - Customer profile management
 
 **Out of Scope:**
-- Payment gateway integration (demo mode only)
-- Real-time shipping tracking
-- Email notifications
-- Social media integration
-- Mobile application
+
+- Real payment gateway integration
+- Real-time shipping carrier tracking
+- Email/SMS notification delivery
+- Native mobile applications
+- Multi-language or multi-currency support
+
+### 1.4 Definitions, Acronyms and Abbreviations
+
+| Term | Meaning |
+|------|---------|
+| SRS | Software Requirements Specification |
+| FR | Functional Requirement |
+| NFR | Non-Functional Requirement |
+| UC | Use Case |
+| UI | User Interface |
+| UX | User Experience |
+| RLS | Row Level Security |
+| ISBN | International Standard Book Number |
+| UPI | Unified Payments Interface |
+| COD | Cash on Delivery |
+| API | Application Programming Interface |
+| Admin | Application administrator with elevated privileges |
+| Customer | Registered end user who can purchase books |
 
 ### 1.5 References
 
 - React Documentation: https://react.dev
-- TanStack Router Documentation: https://tanstack.com/router
+- TanStack Router / TanStack Start Documentation: https://tanstack.com
 - Tailwind CSS Documentation: https://tailwindcss.com
-- IEEE 830 Standard for SRS
+- Supabase Documentation: https://supabase.com/docs
+- IEEE 830-1998 — Recommended Practice for Software Requirements Specifications
+
+### 1.6 Document Conventions
+
+- Requirements are uniquely numbered (FR-XXX, NFR-XXX).
+- Priority levels are **High**, **Medium**, and **Low**.
+- "Shall" indicates a mandatory requirement.
+- "Should" indicates a recommended requirement.
 
 ---
 
@@ -110,374 +142,208 @@ Booksy is a web-based online bookstore application that allows customers to brow
 
 ### 2.1 Product Perspective
 
-Booksy is a standalone web application built with React, TypeScript, and TanStack Router. It uses client-side state management for demo purposes. The application is designed to be responsive and work across desktop, tablet, and mobile devices.
+Booksy is a standalone, responsive web application built with modern frontend tooling and a cloud-hosted backend. It replaces a previously planned Java/Spring Boot/MySQL architecture with a React/TanStack Start frontend and Lovable Cloud (PostgreSQL) backend for rapid development, secure authentication, and managed data persistence.
 
 ### 2.2 Product Functions
 
 The system provides the following major functions:
-1. **User Management**: Registration, login, profile management
-2. **Book Catalog**: Browse, search, and view book details
-3. **Shopping Cart**: Add, update, remove items
-4. **Checkout**: Place orders with delivery information
-5. **Order Management**: View order history and status
-6. **Reviews**: Submit and view book reviews
-7. **Admin Panel**: Manage book inventory
+
+1. **User Management** — registration, login, logout, profile management, role-based access
+2. **Book Catalog** — browse, search, filter, and view detailed book information
+3. **Author & Category Management** — organize books by authors and categories
+4. **Shopping Cart** — add, update, and remove items with live totals
+5. **Checkout & Orders** — place orders with dummy payment and delivery workflows
+6. **Review System** — submit and view book reviews and ratings
+7. **Inventory Management** — track stock, reserved quantities, and reorder levels
+8. **Admin Dashboard** — manage all bookstore data, orders, and customer activity
 
 ### 2.3 User Characteristics
 
-**Customers:**
-- Can browse books without registration
-- Must register/login to purchase books
-- Can view order history and write reviews
-- Manage personal profile
+**Customers**
 
-**Administrators:**
-- Have full access to inventory management
-- Can add, update, delete books
-- Manage stock levels
+- Can browse the catalog without logging in
+- Must register or log in to add items to cart, checkout, and write reviews
+- Can view order history and track order status
+- Can manage their own profile
 
-### 2.4 Constraints
+**Administrators**
 
-- **Technical Constraints**: Built with React, TypeScript, TanStack Router
-- **Browser Support**: Modern browsers (Chrome, Firefox, Safari, Edge)
-- **Device Support**: Responsive design for desktop, tablet, mobile
-- **Security**: Admin password stored in environment variables
-- **Data Storage**: Client-side state (demo mode)
+- Have full access to the admin dashboard
+- Can add, edit, and delete books, authors, and categories
+- Can manage inventory quantities and reorder levels
+- Can view and update orders, payments, and deliveries
+- Can moderate customer reviews
 
-### 2.5 Assumptions and Dependencies
+### 2.4 Operating Environment
 
-- Users have internet access
-- Users have modern web browsers
-- Environment variables are properly configured
-- Images (logo, favicon) are available in the project
+- **Client**: Modern web browsers (Chrome 90+, Firefox 88+, Safari 14+, Edge 90+)
+- **Frontend**: React 19, TypeScript, TanStack Start, Tailwind CSS v4
+- **Backend**: Lovable Cloud / Supabase (PostgreSQL, Auth, Storage)
+- **Server Runtime**: Edge-compatible serverless Worker runtime
+- **Network**: HTTPS internet connection required
+
+### 2.5 Design and Implementation Constraints
+
+- The application must use the TanStack Start routing and server-function model.
+- Server functions must comply with the Edge Worker runtime constraints (no `child_process`, `sharp`, etc.).
+- All database tables in the `public` schema must include explicit grants and Row Level Security policies.
+- Admin access is restricted to the approved administrator email.
+- Payment and delivery integrations are simulated (dummy) only.
+
+### 2.6 Assumptions and Dependencies
+
+- Users have stable internet access and a modern web browser.
+- The Lovable Cloud backend and authentication service are available.
+- Email verification is required for email/password sign-ups.
+- Sample seed data is present for initial catalog browsing.
 
 ---
 
 ## 3. System Features
 
-### 3.1 User Authentication
+### 3.1 Module 1 — Book, Author & Category Management
 
-#### FR-001: Customer Registration
-- **Description**: Allow new customers to create an account
-- **Priority**: High
-- **Requirements**:
-  - System shall accept name, email, password, and confirm password
-  - System shall validate that passwords match
-  - System shall prevent registration with empty fields
-  - System shall create account upon successful validation
-  - System shall automatically log in user after registration
+**Description**: Maintain the book catalog, authors, and categories.
 
-#### FR-002: Customer Login
-- **Description**: Allow registered customers to log in
-- **Priority**: High
-- **Requirements**:
-  - System shall accept email and password
-  - System shall validate credentials
-  - System shall deny access with incorrect credentials
-  - System shall maintain session state
+**Features**:
 
-#### FR-003: Admin Login
-- **Description**: Allow administrators to access admin panel
-- **Priority**: High
-- **Requirements**:
-  - System shall accept admin email and password
-  - System shall validate password against environment variable
-  - System shall grant admin access upon successful authentication
-  - System shall redirect to inventory dashboard
+- Add, edit, and delete books
+- Add, edit, and delete authors and categories
+- Associate books with authors and categories
+- Store book metadata: title, ISBN, publisher, publication date, description, price, cover image
 
-#### FR-004: Sign Out
-- **Description**: Allow users to sign out
-- **Priority**: Medium
-- **Requirements**:
-  - System shall provide sign out functionality
-  - System shall clear user session
-  - System shall redirect to home page
+### 3.2 Module 2 — Customer & Shopping Cart
 
-#### FR-005: Authentication Gates
-- **Description**: Require authentication for protected features
-- **Priority**: High
-- **Requirements**:
-  - System shall prompt login when adding to cart (unauthenticated)
-  - System shall prompt login when accessing orders (unauthenticated)
-  - System shall prompt login when accessing reviews (unauthenticated)
-  - System shall prompt login when checking out (unauthenticated)
+**Description**: Manage customer accounts and shopping cart operations.
 
-### 3.2 Book Catalog Management
+**Features**:
 
-#### FR-006: View Book Catalog
-- **Description**: Display all available books
-- **Priority**: High
-- **Requirements**:
-  - System shall display book cards with title, author, price, stock, rating
-  - System shall show stock availability status
-  - System shall display book cover images
-  - System shall indicate out-of-stock items
+- Customer registration and login
+- Persistent customer profile (name, email, phone)
+- Add books to cart
+- Update item quantities
+- Remove items from cart
+- View live cart total
 
-#### FR-007: Search Books
-- **Description**: Allow users to search for books
-- **Priority**: Medium
-- **Requirements**:
-  - System shall provide search input field
-  - System shall filter books based on search query
-  - System shall display matching results in real-time
+### 3.3 Module 3 — Order, Payment & Delivery
 
-#### FR-008: View Book Details
-- **Description**: Display detailed information about a book
-- **Priority**: Medium
-- **Requirements**:
-  - System shall show full book details in modal
-  - System shall display ISBN, publisher, publication date
-  - System shall show book description
-  - System shall provide option to add to cart
+**Description**: Process customer orders with simulated payment and delivery.
 
-#### FR-009: Filter by Category
-- **Description**: Allow filtering books by category
-- **Priority**: Low
-- **Requirements**:
-  - System shall provide category filter options
-  - System shall display only books from selected category
+**Features**:
 
-### 3.3 Shopping Cart
+- Initiate checkout from the cart
+- Collect delivery information
+- Select a dummy payment method (Cash on Delivery, UPI, Card)
+- Place order and reduce inventory stock
+- Generate unique order ID
+- View order history and tracking status
+- Admin can update order status
 
-#### FR-010: Add to Cart
-- **Description**: Allow users to add items to cart
-- **Priority**: High
-- **Requirements**:
-  - System shall add item to cart when button clicked
-  - System shall display toast notification on add
-  - System shall update cart count in header
-  - System shall prevent adding out-of-stock items
+### 3.4 Module 4 — Review & Inventory
 
-#### FR-011: Update Quantity
-- **Description**: Allow users to update item quantities
-- **Priority**: High
-- **Requirements**:
-  - System shall provide + and - buttons
-  - System shall update quantity in real-time
-  - System shall recalculate total price
-  - System shall prevent quantity below 1
+**Description**: Allow customer reviews and manage book stock.
 
-#### FR-012: Remove from Cart
-- **Description**: Allow users to remove items from cart
-- **Priority**: High
-- **Requirements**:
-  - System shall provide remove button for each item
-  - System shall remove item from cart
-  - System shall update cart count
-  - System shall recalculate total price
+**Features**:
 
-#### FR-013: View Cart Total
-- **Description**: Display total cart value
-- **Priority**: High
-- **Requirements**:
-  - System shall calculate total as sum of (price × quantity)
-  - System shall display total in cart drawer
-  - System shall update total on quantity changes
-
-#### FR-014: Quantity Controls on Book Card
-- **Description**: Show quantity controls when item in cart
-- **Priority**: Medium
-- **Requirements**:
-  - System shall display quantity controls on book card if item in cart
-  - System shall show current quantity
-  - System shall allow quantity adjustment from book card
-
-### 3.4 Checkout Process
-
-#### FR-015: Initiate Checkout
-- **Description**: Allow users to proceed to checkout
-- **Priority**: High
-- **Requirements**:
-  - System shall open checkout dialog when checkout clicked
-  - System shall prompt login if user not authenticated
-  - System shall display cart summary
-
-#### FR-016: Enter Delivery Information
-- **Description**: Collect delivery details
-- **Priority**: High
-- **Requirements**:
-  - System shall provide name input (auto-filled from account)
-  - System shall provide address input
-  - System shall allow manual entry of delivery details
-
-#### FR-017: Select Payment Method
-- **Description**: Allow payment method selection
-- **Priority**: High
-- **Requirements**:
-  - System shall provide payment options (Cash on Delivery, UPI, Card)
-  - System shall allow selection of payment method
-  - System shall display selected method on order confirmation
-
-#### FR-018: Place Order
-- **Description**: Complete order placement
-- **Priority**: High
-- **Requirements**:
-  - System shall create order record
-  - System shall generate unique order ID
-  - System shall reduce stock for ordered items
-. System shall clear cart after order
-  - System shall display order confirmation
-
-#### FR-019: Order ID Format
-- **Description**: Generate order IDs in specific format
-- **Priority**: High
-- **Requirements**:
-  - System shall use format: USERNAME-DDYY-XXXX
-  - System shall use first 4 letters of user name
-  - System shall use day and last 2 digits of year
-  - System shall generate 4 random digits
-
-### 3.5 Order Management
-
-#### FR-020: View Order History
-- **Description**: Display customer's past orders
-- **Priority**: High
-- **Requirements**:
-  - System shall display list of all customer orders
-  - System shall show order ID, date, total, status
-  - System shall display order items
-  - System shall require authentication to view
-
-#### FR-021: Order Status
-- **Description**: Display order status
-- **Priority**: Medium
-- **Requirements**:
-  - System shall show current order status (Pending, Processing, Delivered)
-  - System shall display tracking number
-  - System shall show delivery address
-
-### 3.6 Review System
-
-#### FR-022: Submit Review
-- **Description**: Allow customers to submit book reviews
-- **Priority**: Medium
-- **Requirements**:
-  - System shall require authentication to submit reviews
-  - System shall allow book selection
-  - System shall accept rating (1-5 stars)
-  - System shall accept text comments
-  - System shall display reviewer name
-
-#### FR-023: View Reviews
-- **Description**: Display book reviews
-- **Priority**: Medium
-- **Requirements**:
-  - System shall display all reviews
-  - System shall show rating, comment, customer name, date
-  - System shall calculate average rating
-  - System shall display average rating
-
-### 3.7 Admin Inventory Management
-
-#### FR-024: Access Admin Dashboard
-- **Description**: Allow admin to access inventory management
-- **Priority**: High
-- **Requirements**:
-  - System shall restrict access to authenticated admins
-  - System shall display inventory dashboard
-  - System shall show all books in inventory
-
-#### FR-025: Add New Book
-- **Description**: Allow admin to add books to inventory
-- **Priority**: High
-- **Requirements**:
-  - System shall provide form for book details
-  - System shall require title, author, ISBN, price, category
-  - System shall accept publisher, publication date, description
-  - System shall assign unique book ID
-  - System shall add book to inventory
-
-#### FR-026: Update Stock
-- **Description**: Allow admin to update book stock
-- **Priority**: High
-- **Requirements**:
-  - System shall provide + and - buttons for stock
-  - System shall update stock quantity
-  - System shall prevent stock below 0
-
-#### FR-027: Delete Book
-- **Description**: Allow admin to remove books from inventory
-- **Priority**: High
-- **Requirements**:
-  - System shall provide delete button for each book
-  - System shall remove book from inventory
-  - System shall confirm deletion
-
-### 3.8 Customer Profile Management
-
-#### FR-028: View Profile
-- **Description**: Display customer profile information
-- **Priority**: Medium
-- **Requirements**:
-  - System shall display customer name and email
-  - System shall show profile photo placeholder
-  - System shall provide change photo option
-
-#### FR-029: Profile Settings
-- **Description**: Display profile settings options
-- **Priority**: Medium
-- **Requirements**:
-  - System shall show address setting
-  - System shall show notification setting
-  - System shall show language setting
-  - System shall provide edit options
-
-#### FR-030: Quick Actions
-- **Description**: Provide quick action buttons
-- **Priority**: Medium
-- **Requirements**:
-  - System shall provide "My orders" button
-  - System shall provide "Browse books" button
-  - System shall provide "Log out" button
+- Customers submit ratings and text reviews for purchased/available books
+- Display average rating and individual reviews
+- Admin can view and moderate reviews
+- Inventory tracking with quantity on hand, reserved quantity, and reorder level
+- Stock reduction on successful order placement
+- Low-stock indicators
 
 ---
 
-## 4. External Interface Requirements
+## 4. Functional Requirements
 
-### 4.1 User Interfaces
+### 4.1 User Authentication & Authorization
 
-**Header:**
-- Logo (64x64px)
-- Customer login button
-- Cart button with item count
-- Mobile menu button
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| FR-001 | The system shall allow customers to register with name, email, password, and confirm password. | High |
+| FR-002 | The system shall validate that password and confirm password match during registration. | High |
+| FR-003 | The system shall send an email verification link for email/password sign-ups. | High |
+| FR-004 | The system shall allow registered customers to log in with email and password. | High |
+| FR-005 | The system shall allow customers to log in with Google OAuth. | High |
+| FR-006 | The system shall maintain a secure session after login. | High |
+| FR-007 | The system shall allow users to sign out and clear the session. | Medium |
+| FR-008 | The system shall restrict admin dashboard access to users with the `admin` role. | High |
+| FR-009 | The system shall assign the `admin` role automatically to the approved administrator email upon account sync. | High |
+| FR-010 | The system shall persist customer name, email, and phone to the database after signup or login. | High |
 
-**Navigation:**
-- Sidebar with module links
-- Active state indication
-- Admin shortcuts section
+### 4.2 Catalog Management
 
-**Book Card:**
-- Book cover image
-- Title, author, price
-- Stock availability badge
-- Rating
-- Add to cart button / quantity controls
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| FR-011 | The system shall display all available books in a catalog grid. | High |
+| FR-012 | The system shall show book title, author, price, stock status, rating, and cover image on each book card. | High |
+| FR-013 | The system shall allow users to search books by title or author in real time. | Medium |
+| FR-014 | The system shall allow users to filter books by category. | Medium |
+| FR-015 | The system shall display detailed book information in a modal or detail view. | Medium |
+| FR-016 | The system shall indicate out-of-stock books visually and prevent adding them to cart. | High |
+| FR-017 | The system shall allow admins to add, edit, and delete books. | High |
+| FR-018 | The system shall allow admins to add, edit, and delete authors and categories. | High |
 
-**Modals:**
-- Sign in/Sign up dialog
-- Book details modal
-- Checkout dialog
-- Order confirmation modal
-- Profile dialog
+### 4.3 Shopping Cart
 
-### 4.2 Hardware Interfaces
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| FR-019 | The system shall allow authenticated customers to add books to the shopping cart. | High |
+| FR-020 | The system shall prevent adding out-of-stock books to the cart. | High |
+| FR-021 | The system shall provide `+` and `-` controls to update item quantity. | High |
+| FR-022 | The system shall prevent item quantity from falling below 1. | High |
+| FR-023 | The system shall allow customers to remove items from the cart. | High |
+| FR-024 | The system shall calculate and display the cart total as sum of (price × quantity). | High |
+| FR-025 | The system shall update the cart count in the header in real time. | Medium |
 
-- **Display**: Minimum resolution 1366x768
-- **Input**: Keyboard, mouse, touch screen
-- **Network**: Internet connection required
+### 4.4 Order, Payment & Delivery
 
-### 4.3 Software Interfaces
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| FR-026 | The system shall allow authenticated customers to initiate checkout from the cart. | High |
+| FR-027 | The system shall prompt login if an unauthenticated user attempts to checkout. | High |
+| FR-028 | The system shall collect delivery name and address during checkout. | High |
+| FR-029 | The system shall allow selection of a dummy payment method: Cash on Delivery, UPI, or Card. | High |
+| FR-030 | The system shall generate a unique order ID in the format `USER-DDYY-XXXX` using the first four letters of the user name, current day and last two digits of year, and four random digits. | High |
+| FR-031 | The system shall create an order record and order item records on placement. | High |
+| FR-032 | The system shall reduce available inventory stock for ordered items. | High |
+| FR-033 | The system shall clear the cart after a successful order. | High |
+| FR-034 | The system shall display an order confirmation with order ID, total, and status. | High |
+| FR-035 | The system shall allow customers to view order history and order details. | High |
+| FR-036 | The system shall display order status: Pending, Processing, Delivered. | Medium |
+| FR-037 | The system shall display a dummy tracking number and delivery address for each order. | Medium |
+| FR-038 | The system shall create simulated payment and delivery records linked to the order. | Medium |
+| FR-039 | The system shall allow admins to view and update order status. | High |
 
-- **Browser**: Chrome 90+, Firefox 88+, Safari 14+, Edge 90+
-- **Runtime**: JavaScript ES6+
-- **Framework**: React 18+, TanStack Router
+### 4.5 Review System
 
-### 4.4 Communications Interfaces
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| FR-040 | The system shall allow authenticated customers to submit a rating (1-5 stars) and text comment. | Medium |
+| FR-041 | The system shall display reviewer name and date with each review. | Medium |
+| FR-042 | The system shall calculate and display the average rating for each book. | Medium |
+| FR-043 | The system shall allow admins to view and delete inappropriate reviews. | Medium |
 
-- **Protocol**: HTTPS
-- **Data Format**: JSON
-- **API**: REST (future integration)
+### 4.6 Inventory Management
+
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| FR-044 | The system shall track quantity on hand, reserved quantity, and reorder level per book. | High |
+| FR-045 | The system shall reduce quantity on hand when an order is placed. | High |
+| FR-046 | The system shall prevent orders when available stock is insufficient. | High |
+| FR-047 | The system shall provide low-stock or out-of-stock indicators. | Medium |
+| FR-048 | The system shall allow admins to update stock quantities and reorder levels. | High |
+
+### 4.7 Admin Panel
+
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| FR-049 | The system shall display an admin dashboard accessible only to users with the `admin` role. | High |
+| FR-050 | The system shall allow admins to manage books, authors, and categories. | High |
+| FR-051 | The system shall allow admins to manage inventory quantities. | High |
+| FR-052 | The system shall allow admins to view all customer orders and update order status. | High |
+| FR-053 | The system shall allow admins to view and moderate customer reviews. | Medium |
+| FR-054 | The system shall allow admins to view customer account information. | Medium |
 
 ---
 
@@ -485,126 +351,149 @@ The system provides the following major functions:
 
 ### 5.1 Performance Requirements
 
-- **Page Load Time**: < 3 seconds
-- **Response Time**: < 500ms for user interactions
-- **Concurrent Users**: Support 100+ concurrent users (demo mode)
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| NFR-001 | The application shall load the initial page within 3 seconds on a standard broadband connection. | High |
+| NFR-002 | User interactions such as search, filter, and cart updates shall respond within 500 ms. | High |
+| NFR-003 | The catalog shall support at least 100 concurrent users in demo mode without significant degradation. | Medium |
+| NFR-004 | Database queries shall be optimized with appropriate indexes and limits. | Medium |
 
 ### 5.2 Security Requirements
 
-- **Authentication**: Password-based authentication
-- **Authorization**: Role-based access control (Customer, Admin)
-- **Password Storage**: Admin password in environment variables
-- **Input Validation**: All user inputs validated
-- **XSS Protection**: React's built-in XSS protection
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| NFR-005 | Passwords shall never be stored or logged in plain text. | High |
+| NFR-006 | All backend access shall use Row Level Security (RLS) policies. | High |
+| NFR-007 | Admin actions shall be verified server-side and not rely on client-side flags. | High |
+| NFR-008 | Sensitive environment variables and service-role keys shall remain server-side only. | High |
+| NFR-009 | Input fields shall be validated to prevent injection and XSS attacks. | High |
+| NFR-010 | Authentication tokens shall be transmitted over HTTPS only. | High |
 
 ### 5.3 Reliability Requirements
 
-- **Uptime**: 99% (demo mode)
-- **Error Handling**: Graceful error messages
-- **Data Integrity**: Prevent negative stock, invalid quantities
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| NFR-011 | The application shall handle errors gracefully and display user-friendly messages. | High |
+| NFR-012 | The system shall prevent negative stock and invalid order quantities. | High |
+| NFR-013 | Failed checkout operations shall not leave the database in an inconsistent state. | High |
 
 ### 5.4 Availability Requirements
 
-- **Access**: 24/7 availability (demo mode)
-- **Recovery**: Client-side state persistence (future)
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| NFR-014 | The application shall be available 24/7 subject to cloud provider uptime. | Medium |
+| NFR-015 | Maintenance windows shall be communicated in advance when possible. | Low |
 
 ### 5.5 Maintainability Requirements
 
-- **Code Structure**: Modular component architecture
-- **Documentation**: Inline comments and external docs
-- **Version Control**: Git-based version control
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| NFR-016 | The codebase shall follow a modular component architecture. | High |
+| NFR-017 | All database schema changes shall be versioned via migrations. | High |
+| NFR-018 | Inline comments and external documentation shall be provided for complex logic. | Medium |
 
 ### 5.6 Portability Requirements
 
-- **Cross-Platform**: Windows, macOS, Linux
-- **Browser Support**: Modern browsers
-- **Responsive Design**: Mobile, tablet, desktop
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| NFR-019 | The application shall run on modern browsers across Windows, macOS, Linux, Android, and iOS. | High |
+| NFR-020 | The responsive layout shall adapt to desktop, tablet, and mobile viewports. | High |
+
+### 5.7 Usability Requirements
+
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| NFR-021 | The UI shall be intuitive and require minimal training for customers. | High |
+| NFR-022 | Form validation errors shall be clear and actionable. | High |
+| NFR-023 | The application shall provide loading, success, and error feedback for async operations. | Medium |
+
+### 5.8 Scalability Requirements
+
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| NFR-024 | The database schema shall support growth to tens of thousands of books and orders. | Medium |
+| NFR-025 | Catalog images and static assets shall be served efficiently via CDN or storage. | Medium |
 
 ---
 
-## 6. Other Requirements
+## 6. External Interface Requirements
 
-### 6.1 Database Requirements
+### 6.1 User Interfaces
 
-**Demo Mode:**
-- Client-side state management
-- In-memory data storage
+**Header**
 
-**Future:**
-- PostgreSQL or MySQL database
-- User accounts table
-- Books table
-- Orders table
-- Reviews table
+- Logo (64×64 px)
+- Search input
+- Customer login / account button
+- Cart button with item count badge
+- Mobile hamburger menu
 
-### 6.2 Internationalization Requirements
+**Navigation**
 
-- **Language**: English (primary)
-- **Currency**: Indian Rupee (₹)
-- **Date Format**: YYYY-MM-DD
+- Sidebar or top navigation with module links
+- Active state indication
+- Admin shortcuts visible only to administrators
 
-### 6.3 Legal Requirements
+**Book Card**
 
-- **Privacy**: User data protection
-- **Terms**: Terms of service (future)
-- **Cookies**: Cookie consent (future)
+- Cover image
+- Title, author, price
+- Stock availability badge
+- Average rating
+- Add to cart button or quantity controls
 
----
+**Dialogs / Modals**
 
-## 7. Use Cases
+- Sign in / Sign up dialog
+- Book details modal
+- Checkout dialog
+- Order confirmation modal
+- Profile dialog
+- Admin add/edit book form
 
-### UC-001: Customer Registration
-**Actor**: Customer  
-**Precondition**: Customer is on landing page  
-**Main Flow**:
-1. Customer clicks "Customer login" button
-2. Customer enters name, email, password
-3. Customer confirms password
-4. Customer clicks "Sign in"
-5. System validates input
-6. System creates account
-7. System logs in customer
-**Alternative Flow**: Passwords don't match → System displays error
+### 6.2 Hardware Interfaces
 
-### UC-002: Add to Cart
-**Actor**: Customer  
-**Precondition**: Customer is logged in  
-**Main Flow**:
-1. Customer browses book catalog
-2. Customer clicks "Add to cart" on book
-3. System adds item to cart
-4. System displays toast notification
-5. System updates cart count
+- Display with minimum resolution 1366×768 recommended
+- Keyboard, mouse, or touch screen input
+- Internet connection
 
-### UC-003: Place Order
-**Actor**: Customer  
-**Precondition**: Customer has items in cart  
-**Main Flow**:
-1. Customer opens cart
-2. Customer clicks "Checkout"
-3. Customer enters delivery address
-4. Customer selects payment method
-5. Customer clicks "Place order"
-6. System creates order
-7. System reduces stock
-8. System clears cart
-9. System displays confirmation
+### 6.3 Software Interfaces
 
-### UC-004: Admin Add Book
-**Actor**: Administrator  
-**Precondition**: Admin is logged in  
-**Main Flow**:
-1. Admin navigates to inventory
-2. Admin clicks "Add new book"
-3. Admin fills book details
-4. Admin submits form
-5. System adds book to inventory
+- React 19 + TanStack Start
+- Tailwind CSS v4
+- Lovable Cloud / Supabase client libraries
+- Browser localStorage for session persistence
+
+### 6.4 Communications Interfaces
+
+- Protocol: HTTPS
+- Data format: JSON
+- Internal APIs: TanStack `createServerFn` RPC
+- External public APIs: `/api/public/*` for future webhooks or integrations
 
 ---
 
-## 8. Data Requirements
+## 7. Data Requirements
 
-### 8.1 Book Data Structure
+### 7.1 Database Scope
+
+The backend database stores data for:
+
+- Customers / profiles
+- User roles
+- Books
+- Authors
+- Categories
+- Shopping carts and cart items
+- Orders and order items
+- Payments (simulated)
+- Deliveries (simulated)
+- Reviews
+- Inventory
+
+### 7.2 Entity Definitions
+
+**Book**
 
 ```typescript
 interface Book {
@@ -623,7 +512,7 @@ interface Book {
 }
 ```
 
-### 8.2 Order Data Structure
+**Order**
 
 ```typescript
 interface Order {
@@ -631,7 +520,7 @@ interface Order {
   customerId: string;
   items: CartItem[];
   total: number;
-  status: string;
+  status: 'Pending' | 'Processing' | 'Delivered';
   paymentStatus: string;
   orderDate: string;
   deliveryAddress?: string;
@@ -639,7 +528,7 @@ interface Order {
 }
 ```
 
-### 8.3 Customer Data Structure
+**Account Profile**
 
 ```typescript
 interface AccountProfile {
@@ -651,7 +540,7 @@ interface AccountProfile {
 }
 ```
 
-### 8.4 Review Data Structure
+**Review**
 
 ```typescript
 interface Review {
@@ -665,31 +554,124 @@ interface Review {
 }
 ```
 
+### 7.3 Data Retention
+
+- Customer account and order data shall be retained indefinitely unless explicitly deleted.
+- Reviews may be moderated or removed by administrators.
+- Simulated payment and delivery records are retained for order history.
+
 ---
 
-## 9. Appendices
+## 8. Use Cases
+
+### UC-001: Customer Registration
+
+**Actor**: Customer  
+**Precondition**: Customer is on the landing page  
+**Main Flow**:
+
+1. Customer clicks "Customer login" button.
+2. Customer enters name, email, password, and confirm password.
+3. Customer submits the registration form.
+4. System validates input.
+5. System creates account and sends verification email.
+6. System logs in customer after email verification.
+
+**Alternative Flow**: Passwords do not match → System displays error.
+
+### UC-002: Add to Cart
+
+**Actor**: Customer  
+**Precondition**: Customer is logged in  
+**Main Flow**:
+
+1. Customer browses the book catalog.
+2. Customer clicks "Add to cart" on a book.
+3. System adds item to cart.
+4. System displays toast notification.
+5. System updates cart count.
+
+### UC-003: Place Order
+
+**Actor**: Customer  
+**Precondition**: Customer has items in cart  
+**Main Flow**:
+
+1. Customer opens cart.
+2. Customer clicks "Checkout".
+3. Customer enters delivery address.
+4. Customer selects payment method.
+5. Customer clicks "Place order".
+6. System creates order and order items.
+7. System creates simulated payment and delivery records.
+8. System reduces inventory stock.
+9. System clears cart.
+10. System displays confirmation.
+
+### UC-004: Admin Add Book
+
+**Actor**: Administrator  
+**Precondition**: Admin is logged in  
+**Main Flow**:
+
+1. Admin navigates to the admin dashboard.
+2. Admin clicks "Add new book".
+3. Admin fills book details.
+4. Admin submits the form.
+5. System adds book to catalog and inventory.
+
+### UC-005: Admin Update Order Status
+
+**Actor**: Administrator  
+**Precondition**: Admin is logged in and orders exist  
+**Main Flow**:
+
+1. Admin opens the orders section.
+2. Admin selects an order.
+3. Admin updates the order status.
+4. System saves the new status.
+
+---
+
+## 9. Other Requirements
+
+### 9.1 Legal and Compliance Requirements
+
+- User personal data shall be handled in accordance with applicable privacy regulations.
+- Terms of service and cookie consent may be added in future releases.
+
+### 9.2 Backup and Recovery
+
+- Database backups are managed by the cloud provider.
+- Critical schema changes shall be reversible via down migrations where supported.
+
+### 9.3 Future Enhancements
+
+- Real payment gateway integration (Razorpay, Stripe, etc.)
+- Real-time shipping tracking
+- Email and SMS notifications
+- Multi-language support
+- Mobile application
+- Advanced analytics and reporting
+
+---
+
+## 10. Appendices
 
 ### Appendix A: Glossary
 
-- **SRS**: Software Requirements Specification
-- **FR**: Functional Requirement
-- **NFR**: Non-Functional Requirement
-- **UC**: Use Case
-- **UI**: User Interface
-- **UX**: User Experience
+- **Booksy**: The online bookstore application.
+- **Catalog**: The collection of books available for browsing and purchase.
+- **Inventory**: The stock-tracking subsystem for books.
+- **RLS**: Row Level Security — database-level access control.
+- **Dummy Payment**: A simulated payment process that does not transfer real funds.
 
-### Appendix B: Acronyms
-
-- **ISBN**: International Standard Book Number
-- **UPI**: Unified Payments Interface
-- **API**: Application Programming Interface
-- **DOM**: Document Object Model
-
-### Appendix C: Revision History
+### Appendix B: Revision History
 
 | Version | Date | Changes | Author |
 |---------|------|---------|--------|
 | 1.0 | 2026-09-05 | Initial SRS document | Development Team |
+| 2.0 | 2026-09-07 | Updated stack, modules, functional/non-functional requirements, data requirements, and use cases | Development Team |
 
 ---
 
@@ -697,5 +679,6 @@ interface Review {
 
 **Reviewed By**: ______________________  
 **Date**: ______________________  
+
 **Approved By**: ______________________  
 **Date**: ______________________
